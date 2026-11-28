@@ -52,10 +52,14 @@ if not is_sqlite:
 engine = create_engine(settings.normalized_database_url, **engine_kwargs)
 
 # For SQLite, enforce relational foreign key cascade constraints
+# Note: The 'connect' event delivers the underlying raw DBAPI connection (sqlite3.Connection),
+# so execute() requires a plain string, not a SQLAlchemy text() clause.
 if is_sqlite:
     @event.listens_for(engine, "connect")
     def enable_foreign_keys(connection, _):
-        connection.execute(text("PRAGMA foreign_keys=ON"))
+        cursor = connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
