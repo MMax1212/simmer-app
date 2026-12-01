@@ -78,7 +78,7 @@ export function QuickFilterPresets({
         {selectedPresetId && (
           <button
             type="button"
-            className="link-button text-xs font-semibold text-rose-600 hover:text-rose-700"
+            className="link-button text-xs font-semibold text-stone-600 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 px-3 py-1.5 rounded-full transition-colors"
             onClick={() => onSelectPreset(null)}
           >
             Clear collection filter

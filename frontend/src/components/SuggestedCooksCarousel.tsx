@@ -92,12 +92,12 @@ export function SuggestedCooksCarousel() {
   if (error && cooks.length === 0) {
     return (
       <section aria-labelledby="suggested-cooks-title" className="my-8">
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-center text-sm text-red-700 flex flex-col items-center gap-2">
+        <div className="p-5 bg-white border border-stone-200 rounded-2xl text-center text-sm text-stone-600 shadow-sm flex flex-col items-center gap-2.5">
           <p>Could not load suggested cooks: {error}</p>
           <button
             type="button"
             onClick={() => setAttempt((v) => v + 1)}
-            className="px-3 py-1 bg-red-600 text-white rounded-md text-xs font-semibold hover:bg-red-700"
+            className="secondary small"
           >
             Retry
           </button>

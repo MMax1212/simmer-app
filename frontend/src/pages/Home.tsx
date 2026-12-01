@@ -89,6 +89,7 @@ export function Home() {
           {user ? (
             <>
               <Link to="/recipes/new" className="button">Add a recipe</Link>
+              <Link to="/posts/new" className="button secondary">Share a dish</Link>
               <Link to="/recipes/my-recipes" className="button secondary">My Recipes</Link>
             </>
           ) : (
@@ -110,7 +111,7 @@ export function Home() {
         <div
           role="tablist"
           aria-label="Home Feed"
-          className="flex gap-6 border-b border-slate-200 mb-6"
+          className="flex gap-6 border-b border-stone-200 mb-6"
         >
           <button
             type="button"
@@ -118,8 +119,8 @@ export function Home() {
             aria-selected={feedMode === "following"}
             className={`link-button pb-2.5 font-semibold text-base transition-colors ${
               feedMode === "following"
-                ? "border-b-2 border-rose-500 text-rose-600 font-bold"
-                : "text-slate-500 hover:text-slate-800"
+                ? "border-b-2 border-orange-600 text-orange-700 font-bold"
+                : "text-stone-500 hover:text-stone-900"
             }`}
             onClick={() => setFeedMode("following")}
           >
@@ -131,8 +132,8 @@ export function Home() {
             aria-selected={feedMode === "global"}
             className={`link-button pb-2.5 font-semibold text-base transition-colors ${
               feedMode === "global"
-                ? "border-b-2 border-rose-500 text-rose-600 font-bold"
-                : "text-slate-500 hover:text-slate-800"
+                ? "border-b-2 border-orange-600 text-orange-700 font-bold"
+                : "text-stone-500 hover:text-stone-900"
             }`}
             onClick={() => setFeedMode("global")}
           >
