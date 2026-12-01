@@ -37,7 +37,9 @@ it("uploads a selected device photo and allows clearing it", async () => {
   );
 
   const file = new File(["fake-jpeg"], "selfie.jpg", { type: "image/jpeg" });
-  fireEvent.change(screen.getByLabelText("Upload photo for Avatar image URL"), {
+  // Ensure substring queries like Playwright's getByLabel("Avatar image URL") match ONLY the text input.
+  expect(screen.getAllByLabelText(/Avatar image URL/)).toHaveLength(1);
+  fireEvent.change(screen.getByLabelText("Choose image file from device"), {
     target: { files: [file] },
   });
 
@@ -72,7 +74,7 @@ it("displays an error alert if photo upload fails", async () => {
   render(<ImageUploadField label="Recipe image URL" value="" onChange={vi.fn()} />);
 
   const file = new File(["big"], "huge.jpg", { type: "image/jpeg" });
-  fireEvent.change(screen.getByLabelText("Upload photo for Recipe image URL"), {
+  fireEvent.change(screen.getByLabelText("Choose image file from device"), {
     target: { files: [file] },
   });
 
@@ -118,8 +120,9 @@ it("allows publishing a community post with an uploaded device photo", async () 
   );
 
   fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Homemade ramen" } });
+  expect(screen.getAllByLabelText(/Photo or video URL/)).toHaveLength(1);
   const file = new File(["png"], "ramen.png", { type: "image/png" });
-  fireEvent.change(screen.getByLabelText("Upload photo for Photo or video URL"), {
+  fireEvent.change(screen.getByLabelText("Choose image file from device"), {
     target: { files: [file] },
   });
 
@@ -171,7 +174,7 @@ it("allows saving a Profile avatar uploaded from device", async () => {
   );
 
   const file = new File(["jpg"], "avatar.jpg", { type: "image/jpeg" });
-  fireEvent.change(screen.getByLabelText("Upload photo for Avatar image URL"), {
+  fireEvent.change(screen.getByLabelText("Choose image file from device"), {
     target: { files: [file] },
   });
 
@@ -213,7 +216,8 @@ it("allows creating a Recipe with an uploaded device photo", async () => {
   );
 
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Smash Burger" } });
-  fireEvent.change(screen.getByLabelText("Upload photo for Recipe image URL"), {
+  expect(screen.getAllByLabelText(/Recipe image URL/)).toHaveLength(1);
+  fireEvent.change(screen.getByLabelText("Choose image file from device"), {
     target: { files: [new File(["jpg"], "burger.jpg", { type: "image/jpeg" })] },
   });
 

@@ -137,7 +137,7 @@ export function ImageUploadField({
           ref={fileInputRef}
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif"
-          aria-label={`Upload photo for ${label}`}
+          aria-label="Choose image file from device"
           className="hidden"
           disabled={disabled || uploading}
           onChange={handleFileSelect}
