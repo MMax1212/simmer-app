@@ -376,6 +376,10 @@ export const api = {
   updateRecipe: (id: number, recipe: RecipeInput) =>
     request<Recipe>("/api/v1/recipes/" + id, { method: "PUT", body: json(recipe) }),
 
+  // Creation uses the same editable fields as updates; the server owns authorship.
+  createPost: (body: PostEditInput) =>
+    request<CommunityPost>("/api/v1/posts", { method: "POST", body: json(body) }),
+
   // US3.2.3: Authentication, session expiry and validation errors use the shared client.
   updatePost: (postId: number, body: PostEditInput) =>
     request<CommunityPost>(`/api/v1/posts/${postId}`, { method: "PUT", body: json(body) }),
