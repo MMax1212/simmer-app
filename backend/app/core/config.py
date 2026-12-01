@@ -14,9 +14,34 @@ environment variables, OS secrets, or local `.env` files.
 """
 
 from typing import Literal
-from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
+
+
+POSTGRES_DRIVER = "postgresql+psycopg"
+
+
+def normalize_database_url(value: str, ssl_mode: str | None = None) -> str:
+    """Use one explicit driver/SSL policy for the app and release migrations.
+
+    SQLAlchemy's URL object preserves encoded credentials and repeated query keys.
+    Keeping SQLite strings unchanged preserves relative paths used by local tests.
+    """
+    raw = value.strip()
+    try:
+        url = make_url(raw)
+    except (ArgumentError, ValueError):
+        # Invalid URLs can contain passwords; never include the input in this error.
+        raise ValueError("DATABASE_URL is not a valid SQLAlchemy connection URL") from None
+    if url.get_backend_name() == "sqlite":
+        return raw
+    if url.drivername in ("postgres", "postgresql"):
+        url = url.set(drivername=POSTGRES_DRIVER)
+    if url.get_backend_name() == "postgresql" and ssl_mode and "sslmode" not in url.query:
+        url = url.update_query_dict({"sslmode": ssl_mode})
+    return url.render_as_string(hide_password=False)
 
 
 class Settings(BaseSettings):
@@ -86,40 +111,8 @@ class Settings(BaseSettings):
     # --------------------------------------------------------------------------
     @property
     def normalized_database_url(self) -> str:
-        """
-        Normalizes database URLs for cloud staging compatibility:
-        1. Cloud providers (e.g. Heroku, AWS, Render) often emit legacy 'postgres://' URLs.
-           SQLAlchemy 2.0 requires 'postgresql://' (or dialect driver 'postgresql+psycopg2://').
-        2. Injects 'sslmode=<mode>' query parameters for PostgreSQL connections if configured.
-        """
-        url = self.database_url.strip()
-
-        # Fix legacy postgres:// dialect prefix
-        if url.startswith("postgres://"):
-            url = url.replace("postgres://", "postgresql://", 1)
-
-        # For SQLite connections, SSL query arguments are not applicable
-        if url.startswith("sqlite"):
-            return url
-
-        # If SSL mode is specified (e.g. "require") and connection is PostgreSQL,
-        # ensure sslmode is present in query string parameters.
-        if self.db_ssl_mode and url.startswith("postgresql"):
-            parsed = urlparse(url)
-            query_params = dict(parse_qsl(parsed.query))
-            if "sslmode" not in query_params:
-                query_params["sslmode"] = self.db_ssl_mode
-                new_query = urlencode(query_params)
-                url = urlunparse((
-                    parsed.scheme,
-                    parsed.netloc,
-                    parsed.path,
-                    parsed.params,
-                    new_query,
-                    parsed.fragment,
-                ))
-
-        return url
+        """Apply the shared explicit PostgreSQL driver and optional SSL settings."""
+        return normalize_database_url(self.database_url, self.db_ssl_mode)
 
     # --------------------------------------------------------------------------
     # Security Invariant Enforcement

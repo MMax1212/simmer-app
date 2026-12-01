@@ -36,14 +36,14 @@ def test_INF_4_0_2_criterion_1_url_normalization_postgres_prefix():
 
     Solution:
     Settings.normalized_database_url inspects the protocol prefix and automatically
-    replaces 'postgres://' with 'postgresql://' while preserving all credentials and hosts.
+    selects the explicit 'postgresql+psycopg://' driver for 'postgres://' while preserving all credentials and hosts.
     """
     cloud_url = "postgres://staging_user:secure_pwd@ep-simmer-staging.aws.neon.tech/simmer_db"
     s = Settings(database_url=cloud_url)
 
-    # Verify protocol scheme was safely transformed to postgresql://
-    assert s.normalized_database_url.startswith("postgresql://"), (
-        "normalized_database_url must convert 'postgres://' to 'postgresql://'"
+    # Verify the explicit installed driver was selected, not a version-dependent default.
+    assert s.normalized_database_url.startswith("postgresql+psycopg://"), (
+        "normalized_database_url must select the installed Psycopg 3 driver"
     )
     # Verify username, password, and hostname were not corrupted during string parsing
     assert "staging_user:secure_pwd" in s.normalized_database_url

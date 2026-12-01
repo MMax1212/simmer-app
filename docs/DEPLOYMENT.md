@@ -75,9 +75,62 @@ They check actual Compose interpolation on machines that provide Docker; no daem
 Locally the Compose YAML was parsed independently, but Docker interpolation/container
 execution is unverified. Do not report skipped CLI cases as passing. Full backend regression: 327 passed, 4 Docker-only cases skipped, and two existing
 dependency/duplicate-follow warnings. Focused configuration/infrastructure coverage:
-28 passed and 4 Docker-only cases skipped. Changes remain local and uncommitted.
+28 passed and 4 Docker-only cases skipped on the initial local run. Task 1 was later
+pushed as ff954aa and passed all GitHub CI checks.
 
 
 Configuration references:
 - [Docker Compose required-variable interpolation](https://docs.docker.com/reference/compose-file/interpolation/)
 - [Pydantic settings environment parsing](https://pydantic.dev/docs/validation/latest/concepts/pydantic_settings/)
+
+
+## Task 2 — PostgreSQL connection and migration wiring (local)
+
+Install updated backend requirements before running this increment:
+
+```sh
+python -m pip install -r backend/requirements.txt
+```
+
+Psycopg 3 is now an explicit dependency, including its binary client libraries.
+Generic postgres:// and postgresql:// URLs normalize to postgresql+psycopg:// rather
+than relying on SQLAlchemy's version-dependent default driver. Explicit driver names
+are preserved; only Psycopg 3 is installed by this project. SQLite URL behavior is unchanged.
+
+SQLAlchemy URL parsing preserves encoded usernames/passwords and repeated query values
+such as multiple host parameters. DB_SSL_MODE is added only when the PostgreSQL URL does
+not already specify sslmode; stronger explicit modes such as verify-full are preserved.
+Invalid URL/port errors are generic instead of echoing malformed connection values.
+
+Both application startup and Alembic now use normalize_database_url. A programmatic
+migration database_url override selects its own target but still receives the same driver
+and SSL normalization. A caller-supplied migration connection remains caller-owned.
+Migration-created engines use NullPool and are disposed even if connection/upgrade fails.
+
+### Why these tests
+
+The initial test-first cases produced seven failures and four passes. Thirteen focused
+cases now cover driver aliases, encoded credentials, SSL/query preservation, actual driver
+import/engine construction, SQLite compatibility, both Alembic URL sources, cleanup after
+connection failure and generic malformed-input errors. The malformed-port case first failed
+before its parser error handling was corrected. Comments explain each regression risk.
+
+The Alembic wiring tests capture the URL requested by the real migration runner and route
+execution to a disposable SQLite database. They verify upgrades reach the current revision,
+not PostgreSQL migration syntax or network connectivity. Engine construction imports the
+real driver but does not open a connection. Do not describe these as PostgreSQL runtime tests.
+
+### Verification boundary
+
+Task 1 was pushed as ff954aa; its GitHub CI passed backend, frontend/build and browser checks.
+Task 2 changes remain local/uncommitted, with no further pushes or updates to main.
+The updated driver was installed in the local Python environment. All 13 focused cases pass.
+Full backend regression: 340 passed, 4 Docker-only tests skipped, two existing warnings.
+
+No PostgreSQL server or Docker CLI is available locally. Task 3 must run migrations and
+application queries against real PostgreSQL, including discovery ranking, before deployment
+readiness can be claimed. Docker image execution is still a separate container check.
+
+References:
+- [Psycopg installation](https://www.psycopg.org/install/)
+- [SQLAlchemy PostgreSQL drivers](https://docs.sqlalchemy.org/en/20/dialects/postgresql.html)
