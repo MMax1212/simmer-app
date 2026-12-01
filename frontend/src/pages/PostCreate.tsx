@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, errorText } from "../services/api";
+import { api, errorText, isValidMediaLocation } from "../services/api";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { ImageUploadField } from "../components/ImageUploadField";
 
 const MAX_CAPTION_LENGTH = 2000;
 const MAX_MEDIA_URL_LENGTH = 1000;
@@ -32,13 +33,8 @@ export function PostCreate() {
       setError(`Enter a caption of 1–${MAX_CAPTION_LENGTH} characters.`);
       return;
     }
-    try {
-      const url = new URL(mediaUrl.trim());
-      if (!["http:", "https:"].includes(url.protocol) || mediaUrl.length > MAX_MEDIA_URL_LENGTH) {
-        throw new Error("Invalid media URL");
-      }
-    } catch {
-      setError("Enter a valid http or https photo or video URL.");
+    if (!isValidMediaLocation(mediaUrl) || mediaUrl.trim().length > MAX_MEDIA_URL_LENGTH) {
+      setError("Enter a valid http or https URL, or upload a photo from your device.");
       return;
     }
     saving.current = true;
@@ -79,14 +75,18 @@ export function PostCreate() {
             <option value="video">Video</option>
           </select>
         </label>
-        <label>Photo or video URL
-          <input type="url" value={mediaUrl} required maxLength={MAX_MEDIA_URL_LENGTH}
-            disabled={busy} placeholder="https://…" aria-describedby="media-link-help"
-            onChange={(event) => setMediaUrl(event.target.value)} />
-        </label>
-        <p className="small muted" id="media-link-help">
-          Paste a link to an existing photo or video.
-        </p>
+        <ImageUploadField
+          label="Photo or video URL"
+          value={mediaUrl}
+          onChange={setMediaUrl}
+          onUploaded={() => setMediaType("image")}
+          required
+          maxLength={MAX_MEDIA_URL_LENGTH}
+          disabled={busy}
+          describedById="media-link-help"
+          helpText="Upload a photo from your device/camera roll or paste a link to an existing photo or video."
+          previewMediaType={mediaType}
+        />
         <ErrorMessage error={error} />
         <div className="row">
           <button type="submit" disabled={busy}>Publish post</button>

@@ -2,8 +2,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { BookmarkButton } from "../components/BookmarkButton";
+import { ImageUploadField } from "../components/ImageUploadField";
 import { useAuth } from "../context/auth";
-import { api, CULINARY_PREFS, errorText, type CookingHistoryItem, getSavedPosts } from "../services/api";
+import { api, CULINARY_PREFS, errorText, isValidMediaLocation, resolveMediaUrl, type CookingHistoryItem, getSavedPosts } from "../services/api";
 
 // --- US1.3 & US2.3: User Profile & Cooking History Tab Interface ---
 export function Profile() {
@@ -78,8 +79,13 @@ export function Profile() {
     e.preventDefault();
     setError(null);
     setSaved(false);
+    const trimmedAvatar = avatarUrl.trim();
+    if (trimmedAvatar && !isValidMediaLocation(trimmedAvatar)) {
+      setError("Enter a valid http or https avatar URL, or upload a photo from your device.");
+      return;
+    }
     try {
-      setUser(await api.updateProfile({ bio: bio || null, avatar_url: avatarUrl || null, culinary_preferences: prefs }));
+      setUser(await api.updateProfile({ bio: bio || null, avatar_url: trimmedAvatar || null, culinary_preferences: prefs }));
       setSaved(true);
     } catch (err) {
       setError(errorText(err));
@@ -89,7 +95,7 @@ export function Profile() {
   return (
     <div className="card narrow">
       <div className="profile-header">
-        {avatarUrl ? <img src={avatarUrl} alt="" className="avatar" /> : <div className="avatar placeholder">{user.username[0].toUpperCase()}</div>}
+        {avatarUrl ? <img src={resolveMediaUrl(avatarUrl)} alt="" className="avatar" /> : <div className="avatar placeholder">{user.username[0].toUpperCase()}</div>}
         <div>
           <h1>{user.username}</h1>
           <p className="muted">{user.email}</p>
@@ -130,7 +136,14 @@ export function Profile() {
       {tab === "profile" && (
         <form onSubmit={onSubmit}>
           <label>Bio<textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={500} rows={3} placeholder="Tell the community what you love to cook" /></label>
-          <label>Avatar image URL<input type="url" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://…" maxLength={255} pattern="https?://.*" /></label>
+          <ImageUploadField
+            label="Avatar image URL"
+            value={avatarUrl}
+            onChange={setAvatarUrl}
+            maxLength={255}
+            placeholder="https://…"
+            helpText="Upload a profile photo from your device or paste an image link."
+          />
           <fieldset>
             <legend>Culinary preferences</legend>
             <div className="chips">
