@@ -47,6 +47,9 @@ class User(Base):
     post_comments: Mapped[list["PostComment"]] = relationship(  # noqa: F821
         back_populates="user", cascade="all, delete-orphan"
     )
+    recipe_comments: Mapped[list["RecipeComment"]] = relationship(  # noqa: F821
+        back_populates="user", cascade="all, delete-orphan"
+    )
 
     # --- US3.1: Community Food Posts ---
     posts: Mapped[list["Post"]] = relationship(  # noqa: F821
