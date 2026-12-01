@@ -63,6 +63,19 @@ export interface User {
   created_at: string;
 }
 
+/** Public chef profile payload including follower stats and viewer follow state. */
+export interface UserPublic {
+  id: number;
+  username: string;
+  bio: string | null;
+  avatar_url: string | null;
+  culinary_preferences: string[];
+  created_at: string;
+  followers_count: number;
+  following_count: number;
+  is_following: boolean;
+}
+
 // --- US1.4: Recipe Creation & Saving (Ingredient Data Structure) ---
 // US2.4: Keep these choices aligned with the backend IngredientIn unit contract.
 export const STANDARD_UNITS = ["g", "kg", "oz", "lb", "cup", "tbsp", "tsp", "ml", "l", "count", "pinch"] as const;
@@ -212,6 +225,17 @@ export interface LikeToggleResponse {
 export interface Comment {
   id: number;
   post_id: number;
+  user_id: number;
+  username: string;
+  avatar_url?: string | null;
+  content: string;
+  created_at: string;
+}
+
+/** Discussion comment or cooking tip attached to a recipe. */
+export interface RecipeComment {
+  id: number;
+  recipe_id: number;
   user_id: number;
   username: string;
   avatar_url?: string | null;
@@ -395,6 +419,10 @@ export const api = {
   updateRecipe: (id: number, recipe: RecipeInput) =>
     request<Recipe>("/api/v1/recipes/" + id, { method: "PUT", body: json(recipe) }),
 
+  // Creation uses the same editable fields as updates; the server owns authorship.
+  createPost: (body: PostEditInput) =>
+    request<CommunityPost>("/api/v1/posts", { method: "POST", body: json(body) }),
+
   // US3.2.3: Authentication, session expiry and validation errors use the shared client.
   updatePost: (postId: number, body: PostEditInput) =>
     request<CommunityPost>(`/api/v1/posts/${postId}`, { method: "PUT", body: json(body) }),
@@ -432,13 +460,31 @@ export const api = {
       body: json({ content }),
     }),
 
+  // --- Recipe Discussion Comments & Tips Endpoints ---
+  getRecipeComments: (recipeId: number) =>
+    request<RecipeComment[]>("/api/v1/recipes/" + recipeId + "/comments", {}, false),
+  createRecipeComment: (recipeId: number, content: string) =>
+    request<RecipeComment>("/api/v1/recipes/" + recipeId + "/comments", {
+      method: "POST",
+      body: json({ content }),
+    }),
+  deleteRecipeComment: (recipeId: number, commentId: number) =>
+    request<void>(`/api/v1/recipes/${recipeId}/comments/${commentId}`, { method: "DELETE" }),
+
   // --- US3.5: Follow Users & Following Feed Endpoints ---
   toggleFollow: (userId: number) =>
     request<FollowToggleResponse>("/api/v1/users/" + userId + "/follow", { method: "POST" }),
   getFollowStatus: (userId: number) =>
-    request<FollowToggleResponse>("/api/v1/users/" + userId + "/follow", {}, false),
+    request<FollowToggleResponse>("/api/v1/users/" + userId + "/follow", {}, true),
   getFeed: (mode: "following" | "global" = "following", offset = 0, limit = 20) =>
     request<FeedResponse>("/api/v1/feed?mode=" + mode + "&offset=" + offset + "&limit=" + limit, {}, mode === "following"),
+
+  // --- Public User Profiles & User Recipes ---
+  // Pass auth = true so the backend includes accurate `is_following` status when signed in.
+  getUserPublic: (username: string) =>
+    request<UserPublic>("/api/v1/users/" + encodeURIComponent(username), {}, true),
+  getUserRecipes: (username: string) =>
+    request<RecipeSummary[]>("/api/v1/users/" + encodeURIComponent(username) + "/recipes", {}, false),
 
   // --- US4.1: Friend Search & Network Endpoints ---
   searchUsers: (q = "", limit = 20, offset = 0) => {

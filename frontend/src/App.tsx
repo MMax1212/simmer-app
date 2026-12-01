@@ -7,12 +7,14 @@ import { GroceryPage } from "./pages/GroceryPage";
 import { Home } from "./pages/Home";
 import { Login } from "./pages/Login";
 import { MyRecipes } from "./pages/MyRecipes";
+import { PostCreate } from "./pages/PostCreate";
 import { Profile } from "./pages/Profile";
 import { RecipeDetail } from "./pages/RecipeDetail";
 import { RecipeForm } from "./pages/RecipeForm";
 import { Register } from "./pages/Register";
 import { RecipesPage } from "./pages/RecipesPage";
 import { FindFriends } from "./pages/FindFriends";
+import { UserProfilePage } from "./pages/UserProfilePage";
 import "./styles.css";
 
 export default function App() {
@@ -27,11 +29,14 @@ export default function App() {
             <Route path="/recipes" element={<RecipesPage />} />
             {/* US4.1: Friend Search & Network Directory */}
             <Route path="/friends" element={<FindFriends />} />
+            {/* Public Chef Profile & Recipes View */}
+            <Route path="/users/:username" element={<UserProfilePage />} />
             {/* US1.1: User Account Registration & Login */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             {/* US1.3: User Profile Management */}
             <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+            <Route path="/posts/new" element={<ProtectedRoute><PostCreate /></ProtectedRoute>} />
             {/* US1.5: Personal Recipe Tab ("My Recipes") */}
             <Route path="/recipes/my-recipes" element={<ProtectedRoute><MyRecipes /></ProtectedRoute>} />
             {/* US4.2: Grocery Checklist Generator */}

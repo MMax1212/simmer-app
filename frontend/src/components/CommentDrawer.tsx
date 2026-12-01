@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react";
+import { Link, useInRouterContext } from "react-router-dom";
 import { MessageCircle, Send, X } from "lucide-react";
 import { AuthContext } from "../context/auth";
 import {
@@ -24,6 +25,7 @@ export function CommentDrawer({
   onCommentAdded,
 }: CommentDrawerProps) {
   const auth = useContext(AuthContext);
+  const inRouter = useInRouterContext();
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [content, setContent] = useState<string>("");
@@ -218,9 +220,19 @@ export function CommentDrawer({
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5">
-                      <span className="font-semibold text-slate-800 text-xs">
-                        {comment.username}
-                      </span>
+                      {inRouter ? (
+                        <Link
+                          to={`/users/${encodeURIComponent(comment.username)}`}
+                          onClick={onClose}
+                          className="font-semibold text-slate-800 hover:text-rose-600 transition-colors text-xs"
+                        >
+                          {comment.username}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold text-slate-800 text-xs">
+                          {comment.username}
+                        </span>
+                      )}
                       <span className="text-slate-400 text-xs">
                         {comment.created_at
                           ? new Date(comment.created_at).toLocaleTimeString([], {

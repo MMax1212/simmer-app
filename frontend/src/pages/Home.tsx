@@ -16,10 +16,17 @@ export function Home() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const notice = (useLocation().state as { notice?: string } | null)?.notice;
+  const destination = useLocation().state as {
+    notice?: string;
+    noticeType?: "success";
+    feedMode?: "global";
+  } | null;
+  const notice = destination?.notice;
+  const requestedFeedMode = destination?.feedMode;
 
   // --- US3.5 Task 3.5.5: Feed Mode State ("following" vs "global") ---
   const [feedMode, setFeedMode] = useState<"following" | "global">(() =>
-    user ? "following" : "global"
+    requestedFeedMode ?? (user ? "following" : "global")
   );
   const [feed, setFeed] = useState<FeedResponse | null>(null);
   const [feedLoading, setFeedLoading] = useState<boolean>(false);
@@ -27,8 +34,8 @@ export function Home() {
 
   // Sync feedMode when user auth changes
   useEffect(() => {
-    setFeedMode(user ? "following" : "global");
-  }, [user]);
+    setFeedMode(requestedFeedMode ?? (user ? "following" : "global"));
+  }, [user, requestedFeedMode]);
 
   // Fetch timeline feed based on mode
   useEffect(() => {
@@ -75,7 +82,8 @@ export function Home() {
     <div className="flex flex-col gap-6">
       {/* Hero Banner */}
       <section className="hero">
-        {notice && <p role="alert" className="error">{notice}</p>}
+        {notice && <p role={destination?.noticeType === "success" ? "status" : "alert"}
+          className={destination?.noticeType === "success" ? "success" : "error"}>{notice}</p>}
         <h1>{user ? `Welcome back, ${user.username}` : "Cook, share, and simmer together."}</h1>
         <p className="muted">Discover delicious recipes or share your culinary creations.</p>
         <div className="row">

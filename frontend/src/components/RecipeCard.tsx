@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ShoppingCart } from "lucide-react";
 import type { RecipeSummary } from "../services/api";
 import { RecipeBadges } from "./RecipeBadges";
@@ -11,6 +11,7 @@ export interface RecipeCardProps {
 }
 
 export function RecipeCard({ recipe, className }: RecipeCardProps) {
+  const navigate = useNavigate();
   const [showGroceryModal, setShowGroceryModal] = useState(false);
 
   return (
@@ -34,7 +35,16 @@ export function RecipeCard({ recipe, className }: RecipeCardProps) {
           )}
           <h3>{recipe.title}</h3>
           {recipe.cuisine && <span className="small muted">Cuisine: {recipe.cuisine}</span>}
-          <p className="small muted">
+          {/* Navigate to the author's public profile without triggering the outer recipe card Link. */}
+          <p
+            className="small muted hover:text-rose-600 transition-colors cursor-pointer"
+            title={`View @${recipe.author_username}'s profile`}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              navigate(`/users/${encodeURIComponent(recipe.author_username)}`);
+            }}
+          >
             By {recipe.author_username} · {recipe.cook_time_mins} min · {recipe.difficulty}
           </p>
           {recipe.tags && recipe.tags.length > 0 && (

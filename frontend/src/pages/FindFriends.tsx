@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Loader2, Search, UserCheck, Users, X } from "lucide-react";
 import { useAuth } from "../context/auth";
 import { errorText, searchUsers, type UserSearchResultItem } from "../services/api";
@@ -168,21 +168,24 @@ export function FindFriends() {
               <div>
                 {/* Top Row: Avatar & Follow Button */}
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
+                  <Link
+                    to={`/users/${encodeURIComponent(chef.username)}`}
+                    className="flex items-center gap-3 min-w-0 group"
+                  >
                     {chef.avatar_url ? (
                       <img
                         src={chef.avatar_url}
                         alt={chef.username}
-                        className="w-14 h-14 rounded-full object-cover border-2 border-stone-100 flex-shrink-0"
+                        className="w-14 h-14 rounded-full object-cover border-2 border-stone-100 group-hover:border-orange-400 transition-colors flex-shrink-0"
                       />
                     ) : (
-                      <div className="w-14 h-14 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold text-lg uppercase flex-shrink-0 border-2 border-orange-200">
+                      <div className="w-14 h-14 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold text-lg uppercase flex-shrink-0 border-2 border-orange-200 group-hover:bg-orange-200 transition-colors">
                         {chef.username.slice(0, 2)}
                       </div>
                     )}
 
                     <div className="min-w-0">
-                      <h3 className="text-base font-bold text-stone-900 truncate">
+                      <h3 className="text-base font-bold text-stone-900 group-hover:text-orange-600 transition-colors truncate">
                         @{chef.username}
                       </h3>
                       {chef.is_following && (
@@ -191,7 +194,7 @@ export function FindFriends() {
                         </span>
                       )}
                     </div>
-                  </div>
+                  </Link>
 
                   <div className="flex-shrink-0">
                     <FollowButton

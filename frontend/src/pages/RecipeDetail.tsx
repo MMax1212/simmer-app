@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AddToGroceryModal } from "../components/AddToGroceryModal";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { FollowButton } from "../components/FollowButton";
 import { RecipeBadges } from "../components/RecipeBadges";
 import { useAuth } from "../context/auth";
-import { api, errorText, type Recipe } from "../services/api";
+import { api, errorText, type Recipe, type RecipeComment } from "../services/api";
 
 // --- US1.5: Personal Recipe Tab (Recipe Detail Display & Author Actions) ---
 export function RecipeDetail() {
@@ -29,15 +29,26 @@ export function RecipeDetail() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
 
+  // Recipe Discussion Comments & Cooking Tips State
+  const [comments, setComments] = useState<RecipeComment[]>([]);
+  const [commentText, setCommentText] = useState("");
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [commentError, setCommentError] = useState<string | null>(null);
+
   // --- US1.5: Task 5.4: Fetch Recipe Detail from Backend ---
   useEffect(() => {
     let active = true;
     setRecipe(null);
+    setComments([]);
     // Ingredient IDs and progress belong to the recipe currently being viewed.
     setChecked([]);
     setError(null);
     api.getRecipe(Number(id)).then((value) => { if (active) setRecipe(value); })
       .catch((e) => { if (active) setError(errorText(e)); });
+    // Load recipe comments independently; ignore non-array or transient errors so the recipe still renders.
+    api.getRecipeComments(Number(id))
+      .then((items) => { if (active && Array.isArray(items)) setComments(items); })
+      .catch(() => {});
     return () => { active = false; };
   }, [id]);
 
@@ -84,11 +95,47 @@ export function RecipeDetail() {
     setLogError(null);
   }
 
+  // Append a newly posted comment directly to local state to avoid re-fetching the thread.
+  async function onAddComment(e: FormEvent) {
+    e.preventDefault();
+    if (!commentText.trim() || commentSubmitting || !recipe) return;
+    setCommentSubmitting(true);
+    setCommentError(null);
+    try {
+      const newComment = await api.createRecipeComment(recipe.id, commentText.trim());
+      setComments((prev) => [...prev, newComment]);
+      setCommentText("");
+    } catch (err) {
+      setCommentError(errorText(err));
+    } finally {
+      setCommentSubmitting(false);
+    }
+  }
+
+  // Remove a comment after backend deletion succeeds (allowed for comment owner or admin).
+  async function onDeleteComment(commentId: number) {
+    if (!recipe) return;
+    try {
+      await api.deleteRecipeComment(recipe.id, commentId);
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+    } catch (err) {
+      setCommentError(errorText(err));
+    }
+  }
+
   return (
     <article className="card">
       <h1>{recipe.title}</h1>
       <div className="flex items-center gap-3 my-1">
-        <p className="muted">by {recipe.author_username}</p>
+        <p className="muted">
+          by{" "}
+          <Link
+            to={`/users/${encodeURIComponent(recipe.author_username)}`}
+            className="font-semibold text-slate-800 hover:text-rose-600 transition-colors"
+          >
+            @{recipe.author_username}
+          </Link>
+        </p>
         <FollowButton
           targetUserId={recipe.author_id}
           targetUsername={recipe.author_username}
@@ -217,6 +264,89 @@ export function RecipeDetail() {
         initialRecipeId={recipe.id}
         initialRecipeTitle={recipe.title}
       />
+
+      {/* --- Recipe Comments & Cooking Tips Section --- */}
+      <section className="mt-8 pt-6 border-t border-slate-200">
+        <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
+          Comments & Cooking Tips
+          <span className="text-sm font-normal text-slate-500">({(comments ?? []).length})</span>
+        </h2>
+
+        {commentError && <ErrorMessage error={commentError} />}
+
+        {/* Comment Submission Form */}
+        {user ? (
+          <form onSubmit={onAddComment} className="mb-6">
+            <textarea
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder="Share your tips, variations, or feedback on this recipe…"
+              rows={2}
+              className="w-full p-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 mb-2"
+              aria-label="Add a comment"
+            />
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={commentSubmitting || !commentText.trim()}
+                className="button"
+              >
+                {commentSubmitting ? "Posting…" : "Post Comment"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="card text-center py-4 mb-6 bg-slate-50 border border-slate-200">
+            <p className="text-sm text-slate-600">
+              <Link to="/login" className="font-semibold text-rose-600 hover:underline">Log in</Link> to share comments or cooking tips.
+            </p>
+          </div>
+        )}
+
+        {/* Comments List */}
+        {(!comments || comments.length === 0) ? (
+          <p className="text-sm text-slate-400 italic py-4">No comments yet. Be the first to share your cooking experience!</p>
+        ) : (
+          <div className="space-y-4">
+            {(comments || []).map((c) => (
+              <div key={c.id} className="p-4 border border-slate-100 rounded-lg bg-slate-50/60 flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  {c.avatar_url ? (
+                    <img src={c.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover border border-slate-200" />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-rose-100 text-rose-700 font-bold flex items-center justify-center text-xs border border-rose-200 select-none">
+                      {c.username.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-sm text-slate-800">
+                        @{c.username}
+                      </span>
+                      <time className="text-xs text-slate-400">
+                        {new Date(c.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                      </time>
+                    </div>
+                    <p className="text-sm text-slate-700 mt-1 whitespace-pre-wrap">{c.content}</p>
+                  </div>
+                </div>
+
+                {user && (user.id === c.user_id || user.role === "admin") && (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteComment(c.id)}
+                    className="text-xs text-slate-400 hover:text-rose-600 transition-colors p-1"
+                    title="Delete comment"
+                    aria-label={`Delete comment by ${c.username}`}
+                  >
+                    Delete
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </article>
   );
 }

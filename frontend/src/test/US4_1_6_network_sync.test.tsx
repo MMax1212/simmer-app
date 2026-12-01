@@ -111,7 +111,7 @@ describe("US4.1.6: Follow Button State & Social Network Synchronization", () => 
     });
   });
 
-  it("navigates from UserSearchInput dropdown selection to FindFriends directory with query param (AC1, AC4)", async () => {
+  it("navigates directly from UserSearchInput dropdown selection to chef profile page (AC1, AC4)", async () => {
     fetchMock.mockImplementation(async (url) => {
       const urlStr = String(url);
       if (urlStr.includes("/users/search")) {
@@ -121,6 +121,12 @@ describe("US4.1.6: Follow Button State & Social Network Synchronization", () => 
           offset: 0,
           items: [mockChef],
         });
+      }
+      if (urlStr.includes("/api/v1/users/chef_sync/recipes")) {
+        return respond([]);
+      }
+      if (urlStr.includes("/api/v1/users/chef_sync")) {
+        return respond(mockChef);
       }
       if (urlStr.includes("/feed")) {
         return respond({ total: 0, items: [] });
@@ -141,12 +147,11 @@ describe("US4.1.6: Follow Button State & Social Network Synchronization", () => 
     const dropdownItem = await screen.findByText("@chef_sync");
     expect(dropdownItem).toBeInTheDocument();
 
-    // Click dropdown item
+    // Click @username dropdown item
     await user.click(dropdownItem);
 
-    // Should navigate to /friends?q=chef_sync and render Directory page
-    expect(await screen.findByRole("heading", { name: "Find Chefs & Friends" })).toBeInTheDocument();
-    expect(window.location.pathname).toBe("/friends");
-    expect(window.location.search).toContain("q=chef_sync");
+    // Should navigate directly to /users/chef_sync and render chef profile page
+    expect(await screen.findByRole("heading", { level: 1, name: "@chef_sync" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/users/chef_sync");
   });
 });

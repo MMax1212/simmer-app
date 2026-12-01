@@ -96,6 +96,9 @@ export function Profile() {
         </div>
       </div>
 
+      {/* Posting is separate from profile settings and recipe creation. */}
+      <Link to="/posts/new" className="button">Add post</Link>
+
       {/* --- US2.3 Task 2.3.4: Navigation Tabs --- */}
       <div className="tab-bar" style={{ display: "flex", gap: "1rem", borderBottom: "1px solid var(--border)", marginBottom: "1.5rem" }}>
         <button

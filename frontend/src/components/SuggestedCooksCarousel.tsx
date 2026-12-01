@@ -180,7 +180,7 @@ export function SuggestedCooksCarousel() {
                 )}
 
                 <Link
-                  to={`/friends?q=${encodeURIComponent(username)}`}
+                  to={`/users/${encodeURIComponent(username)}`}
                   className="text-sm font-bold text-stone-900 hover:text-orange-600 truncate max-w-full"
                 >
                   @{username}

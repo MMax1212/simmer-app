@@ -172,4 +172,37 @@ describe("US3.5.5: Tabbed Home Feed UI (Following Feed vs Global Community Feed)
     const followButton = await screen.findByRole("button", { name: /follow mario_bakes/i });
     expect(followButton).toBeInTheDocument();
   });
+
+  it("opens CommentDrawer when clicking Comments on a feed card", async () => {
+    const actor = userEvent.setup();
+    fetchMock.mockImplementation(async (url) => {
+      const urlStr = String(url);
+      if (urlStr.includes("/posts/10/comments")) {
+        return respond([
+          {
+            id: 55,
+            post_id: 10,
+            user_id: 2,
+            username: "mario_bakes",
+            avatar_url: null,
+            content: "Fresh out of the oven!",
+            created_at: "2026-11-13T12:05:00Z",
+          },
+        ]);
+      }
+      if (/\/recipes\/(trending|recommended)/.test(urlStr)) return respond([]);
+      if (urlStr.includes("/recipes")) {
+        return respond({ items: [], total: 0, limit: 20, offset: 0 });
+      }
+      return respond(mockFeedResponse);
+    });
+
+    renderHome(mockUser);
+
+    const openCommentsBtn = await screen.findByRole("button", { name: /open comments/i });
+    await actor.click(openCommentsBtn);
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(await screen.findByText("Fresh out of the oven!")).toBeInTheDocument();
+  });
 });
