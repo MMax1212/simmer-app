@@ -5,10 +5,12 @@ from sqlalchemy import func, select, distinct, or_
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import CurrentUser, DbSession
-from app.models import CompletedRecipe, Ingredient, Recipe, RecipeStep, RecipeTool, Tag, User
+from app.models import CompletedRecipe, Ingredient, Recipe, RecipeComment, RecipeStep, RecipeTool, Tag, User
 from app.schemas.recipe import (
     CompletedRecipeOut,
     LogCookedRequest,
+    RecipeCommentCreate,
+    RecipeCommentOut,
     RecipeCreate,
     RecipeOut,
     RecipeSearchResult,
@@ -225,3 +227,83 @@ def complete_recipe(recipe_id: int, body: LogCookedRequest, user: CurrentUser, d
     db.commit()
     db.refresh(entry)
     return entry
+
+
+# --- Recipe Discussion Comments & Tips Endpoints ---
+@router.get("/{recipe_id}/comments", response_model=list[RecipeCommentOut])
+def get_recipe_comments(
+    recipe_id: int,
+    db: DbSession,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    """List paginated comments for a recipe in chronological order (oldest first)."""
+    recipe = _get_recipe(db, recipe_id)
+    # Eagerly load comment authors to avoid N+1 queries when building the response.
+    comments = db.scalars(
+        select(RecipeComment)
+        .options(selectinload(RecipeComment.user))
+        .where(RecipeComment.recipe_id == recipe.id)
+        .order_by(RecipeComment.created_at.asc())
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    return [
+        RecipeCommentOut(
+            id=c.id,
+            recipe_id=c.recipe_id,
+            user_id=c.user_id,
+            username=c.user.username if c.user else "",
+            avatar_url=c.user.avatar_url if c.user else None,
+            content=c.content,
+            created_at=c.created_at,
+        )
+        for c in comments
+    ]
+
+
+@router.post("/{recipe_id}/comments", response_model=RecipeCommentOut, status_code=201)
+def create_recipe_comment(
+    recipe_id: int,
+    body: RecipeCommentCreate,
+    user: CurrentUser,
+    db: DbSession,
+):
+    """Post a new comment or cooking tip on a recipe as the authenticated user."""
+    recipe = _get_recipe(db, recipe_id)
+    comment = RecipeComment(
+        recipe_id=recipe.id,
+        user_id=user.id,
+        content=body.content.strip(),
+    )
+    db.add(comment)
+    db.commit()
+    db.refresh(comment)
+    return RecipeCommentOut(
+        id=comment.id,
+        recipe_id=comment.recipe_id,
+        user_id=comment.user_id,
+        username=user.username,
+        avatar_url=user.avatar_url,
+        content=comment.content,
+        created_at=comment.created_at,
+    )
+
+
+@router.delete("/{recipe_id}/comments/{comment_id}", status_code=204)
+def delete_recipe_comment(
+    recipe_id: int,
+    comment_id: int,
+    user: CurrentUser,
+    db: DbSession,
+):
+    """Delete a comment. Allowed for the comment's author or an admin user."""
+    comment = db.get(RecipeComment, comment_id)
+    # Verify the comment belongs to the requested recipe to prevent cross-recipe ID tampering.
+    if comment is None or comment.recipe_id != recipe_id:
+        raise HTTPException(status_code=404, detail="Comment not found")
+    if comment.user_id != user.id and user.role != "admin":
+        raise HTTPException(status_code=403, detail="You can only delete your own comments")
+    db.delete(comment)
+    db.commit()
+    return Response(status_code=204)

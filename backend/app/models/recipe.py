@@ -58,6 +58,11 @@ class Recipe(Base):
         "GroceryItem", back_populates="source_recipe"
     )
 
+    # Discussion comments & cooking tips authored under this recipe
+    comments: Mapped[list["RecipeComment"]] = relationship(  # noqa: F821
+        back_populates="recipe", cascade="all, delete-orphan", order_by="RecipeComment.created_at"
+    )
+
 
     @property
     def tools(self) -> list[str]:

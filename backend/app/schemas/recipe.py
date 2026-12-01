@@ -206,3 +206,30 @@ class CookingHistoryItemOut(BaseModel):
     cooked_at: datetime
     notes: str | None
     rating: int | None
+
+
+class RecipeCommentCreate(RequestModel):
+    """Payload for submitting a new comment or cooking tip on a recipe."""
+
+    content: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("content")
+    @classmethod
+    def validate_content_non_empty(cls, v: str) -> str:
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("Comment content cannot be empty or whitespace-only")
+        return stripped
+
+
+class RecipeCommentOut(BaseModel):
+    """Serialized recipe comment including lightweight author metadata for display."""
+
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    recipe_id: int
+    user_id: int
+    username: str
+    avatar_url: str | None = None
+    content: str
+    created_at: datetime

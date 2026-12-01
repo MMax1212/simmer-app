@@ -200,6 +200,17 @@ export interface Comment {
   created_at: string;
 }
 
+/** Discussion comment or cooking tip attached to a recipe. */
+export interface RecipeComment {
+  id: number;
+  recipe_id: number;
+  user_id: number;
+  username: string;
+  avatar_url?: string | null;
+  content: string;
+  created_at: string;
+}
+
 // US3.2.3: PUT replaces all editable fields, so callers must retain recipe/media metadata.
 export interface PostEditInput {
   caption: string;
@@ -416,6 +427,17 @@ export const api = {
       method: "POST",
       body: json({ content }),
     }),
+
+  // --- Recipe Discussion Comments & Tips Endpoints ---
+  getRecipeComments: (recipeId: number) =>
+    request<RecipeComment[]>("/api/v1/recipes/" + recipeId + "/comments", {}, false),
+  createRecipeComment: (recipeId: number, content: string) =>
+    request<RecipeComment>("/api/v1/recipes/" + recipeId + "/comments", {
+      method: "POST",
+      body: json({ content }),
+    }),
+  deleteRecipeComment: (recipeId: number, commentId: number) =>
+    request<void>(`/api/v1/recipes/${recipeId}/comments/${commentId}`, { method: "DELETE" }),
 
   // --- US3.5: Follow Users & Following Feed Endpoints ---
   toggleFollow: (userId: number) =>

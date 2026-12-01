@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Utensils } from "lucide-react";
+import { MessageCircle, Utensils } from "lucide-react";
 import { FollowButton } from "./FollowButton";
 import { LikeButton } from "./LikeButton";
 import { BookmarkButton } from "./BookmarkButton";
+import { CommentDrawer } from "./CommentDrawer";
 import type { FeedPost } from "../services/api";
 
 export interface FeedCardProps {
@@ -11,7 +13,9 @@ export interface FeedCardProps {
   onFollowToggle?: (authorId: number, following: boolean, count?: number) => void;
 }
 
+/** Social feed post card featuring author info, follow action, recipe link, like/comment/bookmark controls. */
 export function FeedCard({ post, currentUserId, onFollowToggle }: FeedCardProps) {
+  const [showComments, setShowComments] = useState(false);
   const formattedDate = new Date(post.created_at).toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
@@ -93,9 +97,27 @@ export function FeedCard({ post, currentUserId, onFollowToggle }: FeedCardProps)
 
       {/* Footer Social Actions */}
       <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
-        <LikeButton postId={post.id} />
+        <div className="flex items-center gap-4">
+          <LikeButton postId={post.id} />
+          <button
+            type="button"
+            onClick={() => setShowComments(true)}
+            aria-label="Open comments"
+            className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-rose-600 transition-colors font-medium"
+          >
+            <MessageCircle className="w-4 h-4" />
+            <span>Comments</span>
+          </button>
+        </div>
         <BookmarkButton postId={post.id} />
       </div>
+
+      {/* Slide-out comment thread drawer for this community post */}
+      <CommentDrawer
+        postId={post.id}
+        isOpen={showComments}
+        onClose={() => setShowComments(false)}
+      />
     </article>
   );
 }
