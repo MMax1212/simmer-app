@@ -67,16 +67,16 @@ describe("US4.4.6: Multi-Facet Combinatorial & Integration Suite", () => {
     const searchInput = screen.getByPlaceholderText(/search recipes by title or ingredient/i);
     await actor.type(searchInput, "curry");
 
-    // 2. Select category pill
-    const asianPill = screen.getByRole("button", { name: "Asian" });
-    await actor.click(asianPill);
-
-    // 3. Open Filter Drawer
+    // 2. Open Filter Drawer
     const filtersBtn = screen.getByRole("button", { name: /filters/i });
     await actor.click(filtersBtn);
 
     const drawer = screen.getByRole("dialog", { name: /filter recipes/i });
     expect(drawer).toBeInTheDocument();
+
+    // 3. Select cuisine pill inside drawer
+    const asianPill = within(drawer).getByRole("button", { name: "Asian" });
+    await actor.click(asianPill);
 
     // 4. Multi-select dietary chips in drawer
     const veganChip = within(drawer).getByRole("button", { name: "Vegan" });
@@ -108,8 +108,8 @@ describe("US4.4.6: Multi-Facet Combinatorial & Integration Suite", () => {
       { timeout: 1500 }
     );
 
-    // Active filters badge reflects non-category facets: 2 dietary + 1 occasion + 1 max time = 4
-    expect(screen.getByRole("button", { name: /filters \(4\)/i })).toBeInTheDocument();
+    // Active filters badge reflects all drawer facets: 1 cuisine + 2 dietary + 1 occasion + 1 max time = 5
+    expect(screen.getByRole("button", { name: /filters \(5\)/i })).toBeInTheDocument();
   });
 
   // --- AC7: Full Reset Lifecycle ---

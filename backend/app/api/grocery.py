@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.api.deps import CurrentUser, DbSession
 from app.models.grocery import (
@@ -62,8 +62,6 @@ def generate_grocery_list(
             detail="Selected recipes do not contain any ingredients to aggregate",
         )
 
-    aggregated = aggregate_ingredients(raw_items)
-
     grocery_list = db.scalar(
         select(GroceryList).where(GroceryList.user_id == current_user.id)
     )
@@ -75,10 +73,32 @@ def generate_grocery_list(
         db.add(grocery_list)
         db.flush()
     else:
-        grocery_list.title = payload.title or grocery_list.title
+        if payload.title and payload.title != DEFAULT_GROCERY_TITLE:
+            grocery_list.title = payload.title
         grocery_list.updated_at = datetime.now(timezone.utc)
-        grocery_list.items.clear()
-        db.flush()
+        if payload.append:
+            # Preserve checked items; merge existing unchecked items with new ingredients
+            unchecked_items = [item for item in list(grocery_list.items) if not item.is_checked]
+            for item in unchecked_items:
+                raw_items.append({
+                    "name": item.name,
+                    "amount": item.amount,
+                    "unit": item.unit,
+                    "recipe_id": item.source_recipe_id,
+                })
+            db.execute(
+                delete(GroceryItem).where(
+                    GroceryItem.grocery_list_id == grocery_list.id,
+                    GroceryItem.is_checked.is_(False),
+                )
+            )
+            db.flush()
+            db.expire(grocery_list, ["items"])
+        else:
+            grocery_list.items.clear()
+            db.flush()
+
+    aggregated = aggregate_ingredients(raw_items)
 
     for agg in aggregated:
         item = GroceryItem(

@@ -204,19 +204,41 @@ export function Profile() {
 	)}
 	{!savedLoading && !savedError && savedPosts.length > 0 && (
 	<div className="recipe-grid" style={{ marginTop: "1rem" }}>
-	{savedPosts.map((post) => (
+	{savedPosts.map((post) => {
+          const recipePath = post.recipe_id ? `/recipes/${post.recipe_id}` : null;
+          return (
 		<article key={post.id} className="card" style={{ padding: "0.75rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
             {post.image_url && (
-              <img
-                src={post.image_url}
-                alt={post.caption}
-                style={{ width: "100%", height: "160px", objectFit: "cover", borderRadius: "8px" }}
-              />
+              recipePath ? (
+                <Link to={recipePath} style={{ display: "block" }}>
+                  <img
+                    src={post.image_url}
+                    alt={post.caption}
+                    style={{ width: "100%", height: "160px", objectFit: "cover", borderRadius: "8px" }}
+                  />
+                </Link>
+              ) : (
+                <img
+                  src={post.image_url}
+                  alt={post.caption}
+                  style={{ width: "100%", height: "160px", objectFit: "cover", borderRadius: "8px" }}
+                />
+              )
             )}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.5rem" }}>
-              <p style={{ margin: 0, fontWeight: 500, flex: 1 }} className="clamp">
-                {post.caption}
-              </p>
+              {recipePath ? (
+                <Link
+                  to={recipePath}
+                  style={{ margin: 0, fontWeight: 500, flex: 1, color: "inherit", textDecoration: "none" }}
+                  className="clamp"
+                >
+                  {post.caption}
+                </Link>
+              ) : (
+                <p style={{ margin: 0, fontWeight: 500, flex: 1 }} className="clamp">
+                  {post.caption}
+                </p>
+              )}
               <BookmarkButton
                 postId={post.id}
                 initialBookmarked={true}
@@ -227,8 +249,14 @@ export function Profile() {
                 }}
               />
             </div>
+            {recipePath && (
+              <Link to={recipePath} className="small" style={{ fontWeight: 600 }}>
+                View Recipe →
+              </Link>
+            )}
           </article>
-        ))}
+          );
+        })}
       </div>
     )}
   </div>

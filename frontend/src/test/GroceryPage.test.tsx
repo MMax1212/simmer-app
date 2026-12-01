@@ -158,4 +158,57 @@ describe("US4.2.5: GroceryPage", () => {
       expect(screen.getByRole("link", { name: /Explore Recipes/i })).toBeInTheDocument();
     });
   });
+
+  it("edits an ingredient amount inline via the left edit button", async () => {
+    const mockUpdate = vi.spyOn(api, "updateGroceryItem").mockResolvedValue({
+      ...mockGroceryList.items[0],
+      amount: 5,
+    });
+
+    render(
+      <BrowserRouter>
+        <GroceryPage />
+      </BrowserRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("yellow onion")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByLabelText("Edit amount for yellow onion"));
+
+    const amountInput = screen.getByLabelText("New amount for yellow onion");
+    fireEvent.change(amountInput, { target: { value: "5" } });
+    fireEvent.submit(amountInput.closest("form")!);
+
+    await waitFor(() => {
+      expect(mockUpdate).toHaveBeenCalledWith(101, { amount: 5 });
+      expect(screen.getByText("5")).toBeInTheDocument();
+    });
+  });
+
+  it("cancels inline amount edit and validates non-positive amounts", async () => {
+    const mockUpdate = vi.spyOn(api, "updateGroceryItem");
+
+    render(
+      <BrowserRouter>
+        <GroceryPage />
+      </BrowserRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("yellow onion")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByLabelText("Edit amount for yellow onion"));
+    const amountInput = screen.getByLabelText("New amount for yellow onion");
+    fireEvent.change(amountInput, { target: { value: "0" } });
+    fireEvent.submit(amountInput.closest("form")!);
+
+    expect(screen.getByText(/Amount must be greater than 0/i)).toBeInTheDocument();
+    expect(mockUpdate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByLabelText("Cancel edit amount"));
+    expect(screen.queryByLabelText("New amount for yellow onion")).not.toBeInTheDocument();
+  });
 });

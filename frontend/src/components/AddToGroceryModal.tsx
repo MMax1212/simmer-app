@@ -33,6 +33,7 @@ export function AddToGroceryModal({
     initialRecipeId ? [initialRecipeId] : []
   );
   const [title, setTitle] = useState("Weekly Meal Prep");
+  const [replaceExisting, setReplaceExisting] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +111,7 @@ export function AddToGroceryModal({
       const groceryList = await api.generateGroceryList({
         recipe_ids: selectedIds,
         title: title.trim() || "My Grocery List",
+        ...(replaceExisting ? { append: false } : {}),
       });
       if (onSuccess) {
         onSuccess(groceryList);
@@ -248,6 +250,19 @@ export function AddToGroceryModal({
               </div>
             )}
           </div>
+
+          <label
+            className="flex flex-row items-center gap-2 text-xs text-slate-600 cursor-pointer"
+            style={{ display: "flex", flexDirection: "row", alignItems: "center" }}
+          >
+            <input
+              type="checkbox"
+              checked={replaceExisting}
+              onChange={(e) => setReplaceExisting(e.target.checked)}
+              className="recipe-checkbox rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+            />
+            <span>Replace existing list instead of adding to it</span>
+          </label>
 
           <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
             <button

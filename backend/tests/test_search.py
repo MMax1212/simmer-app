@@ -166,3 +166,60 @@ def test_search_sql_injection_defense(client):
     assert res.status_code == 200
     assert res.json()["total"] == 0
     assert res.json()["items"] == []
+
+
+def test_search_multiple_custom_tags_case_insensitive(client):
+    headers = auth_headers(client)
+    client.post(
+        "/api/v1/recipes",
+        headers=headers,
+        json={**PASTA_RECIPE, "tags": ["#EzMeals", "#quick"]},
+    )
+    client.post(
+        "/api/v1/recipes",
+        headers=headers,
+        json={**TACO_RECIPE, "tags": ["#ezmeals", "#spicy"]},
+    )
+
+    # Single custom tag case-insensitive match
+    res_single = client.get("/api/v1/recipes?tag=EZMEALS")
+    assert res_single.status_code == 200
+    assert res_single.json()["total"] == 2
+
+    # Multi-tag intersection (comma-separated)
+    res_multi = client.get("/api/v1/recipes?tag=EzMeals,quick")
+    assert res_multi.status_code == 200
+    items = res_multi.json()["items"]
+    assert len(items) == 1
+    assert items[0]["title"] == "Rustic Tomato Pasta"
+
+
+def test_search_multiple_cuisines_and_occasions(client):
+    headers = auth_headers(client)
+    client.post(
+        "/api/v1/recipes",
+        headers=headers,
+        json={**PASTA_RECIPE, "cuisine": "Italian", "tags": ["#date-night"]},
+    )
+    client.post(
+        "/api/v1/recipes",
+        headers=headers,
+        json={**TACO_RECIPE, "cuisine": "Mexican", "tags": ["#quick-dinner"]},
+    )
+    client.post(
+        "/api/v1/recipes",
+        headers=headers,
+        json={**PASTA_RECIPE, "title": "Miso Ramen", "cuisine": "Japanese", "tags": ["#comfort-food"]},
+    )
+
+    # Multi-cuisine filter (Italian OR Japanese)
+    res_cuisines = client.get("/api/v1/recipes?cuisine=Italian,Japanese")
+    assert res_cuisines.status_code == 200
+    titles = {r["title"] for r in res_cuisines.json()["items"]}
+    assert titles == {"Rustic Tomato Pasta", "Miso Ramen"}
+
+    # Multi-occasion filter (date-night OR quick-dinner)
+    res_occasions = client.get("/api/v1/recipes?occasion=date-night,quick-dinner")
+    assert res_occasions.status_code == 200
+    occ_titles = {r["title"] for r in res_occasions.json()["items"]}
+    assert occ_titles == {"Rustic Tomato Pasta", "Spicy Street Tacos"}

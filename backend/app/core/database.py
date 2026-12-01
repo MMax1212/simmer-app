@@ -41,17 +41,23 @@ engine_kwargs: dict[str, Any] = {
     "pool_pre_ping": settings.db_pool_pre_ping,
 }
 
-# Non-SQLite databases (PostgreSQL in cloud staging) support custom pool sizing
+# Non-SQLite databases (PostgreSQL in cloud staging) and file-based SQLite support custom pool sizing
 if not is_sqlite:
     engine_kwargs.update({
         "pool_size": settings.db_pool_size,
         "max_overflow": settings.db_max_overflow,
         "pool_timeout": settings.db_pool_timeout,
     })
+elif ":memory:" not in settings.normalized_database_url:
+    engine_kwargs.update({
+        "pool_size": 25,
+        "max_overflow": 50,
+        "pool_timeout": settings.db_pool_timeout,
+    })
 
 engine = create_engine(settings.normalized_database_url, **engine_kwargs)
 
-# For SQLite, enforce relational foreign key cascade constraints
+# For SQLite, enforce relational foreign key cascade constraints and WAL mode for concurrency
 # Note: The 'connect' event delivers the underlying raw DBAPI connection (sqlite3.Connection),
 # so execute() requires a plain string, not a SQLAlchemy text() clause.
 if is_sqlite:
@@ -59,6 +65,8 @@ if is_sqlite:
     def enable_foreign_keys(connection, _):
         cursor = connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=5000")
         cursor.close()
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)

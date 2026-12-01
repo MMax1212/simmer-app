@@ -1,18 +1,25 @@
 import { useEffect } from "react";
 import { Clock, RotateCcw, SlidersHorizontal, Utensils, X } from "lucide-react";
+import { CUISINES } from "../services/api";
 
 export interface DietaryFilterDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  selectedCuisines?: string[];
+  onCuisinesChange?: (cuisines: string[]) => void;
   selectedDietary: string[];
   onDietaryChange: (tags: string[]) => void;
-  selectedOccasion: string | null;
-  onOccasionChange: (occasion: string | null) => void;
+  selectedOccasion?: string | null;
+  onOccasionChange?: (occasion: string | null) => void;
+  selectedOccasions?: string[];
+  onOccasionsChange?: (occasions: string[]) => void;
   selectedMaxTime: number | null;
   onMaxTimeChange: (time: number | null) => void;
   onClearAll: () => void;
   matchingCount?: number;
 }
+
+export const CUISINE_OPTIONS = ["All", ...CUISINES];
 
 export const DIETARY_OPTIONS = [
   { tag: "#vegan", label: "Vegan" },
@@ -43,10 +50,14 @@ export const MAX_TIME_OPTIONS = [
 export function DietaryFilterDrawer({
   isOpen,
   onClose,
+  selectedCuisines = [],
+  onCuisinesChange,
   selectedDietary,
   onDietaryChange,
-  selectedOccasion,
+  selectedOccasion = null,
   onOccasionChange,
+  selectedOccasions,
+  onOccasionsChange,
   selectedMaxTime,
   onMaxTimeChange,
   onClearAll,
@@ -67,6 +78,21 @@ export function DietaryFilterDrawer({
 
   if (!isOpen) return null;
 
+  const activeOccasions = selectedOccasions ?? (selectedOccasion ? [selectedOccasion] : []);
+
+  const toggleCuisine = (cat: string) => {
+    if (!onCuisinesChange) return;
+    if (cat === "All") {
+      onCuisinesChange([]);
+      return;
+    }
+    if (selectedCuisines.includes(cat)) {
+      onCuisinesChange(selectedCuisines.filter((c) => c !== cat));
+    } else {
+      onCuisinesChange([...selectedCuisines, cat]);
+    }
+  };
+
   const toggleDietary = (tag: string) => {
     if (selectedDietary.includes(tag)) {
       onDietaryChange(selectedDietary.filter((t) => t !== tag));
@@ -76,10 +102,14 @@ export function DietaryFilterDrawer({
   };
 
   const toggleOccasion = (tag: string) => {
-    if (selectedOccasion === tag) {
-      onOccasionChange(null);
-    } else {
-      onOccasionChange(tag);
+    if (onOccasionsChange) {
+      if (activeOccasions.includes(tag)) {
+        onOccasionsChange(activeOccasions.filter((t) => t !== tag));
+      } else {
+        onOccasionsChange([...activeOccasions, tag]);
+      }
+    } else if (onOccasionChange) {
+      onOccasionChange(selectedOccasion === tag ? null : tag);
     }
   };
 
@@ -92,8 +122,9 @@ export function DietaryFilterDrawer({
   };
 
   const activeFiltersCount =
+    selectedCuisines.length +
     selectedDietary.length +
-    (selectedOccasion ? 1 : 0) +
+    activeOccasions.length +
     (selectedMaxTime !== null ? 1 : 0);
 
   return (
@@ -134,6 +165,37 @@ export function DietaryFilterDrawer({
 
           {/* Body Content */}
           <div className="flex-1 overflow-y-auto p-5 space-y-6">
+            {/* Cuisine Category Section */}
+            {onCuisinesChange && (
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <h3 className="text-sm font-semibold text-slate-700 uppercase tracking-wider">
+                    Cuisine
+                  </h3>
+                </div>
+                <p className="text-xs text-slate-500 mb-3">
+                  Select one or more cuisines:
+                </p>
+                <div className="chips" role="group" aria-label="Category filters">
+                  {CUISINE_OPTIONS.map((cat) => {
+                    const isActive =
+                      (cat === "All" && selectedCuisines.length === 0) ||
+                      selectedCuisines.includes(cat);
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        className={`chip ${isActive ? "on" : ""}`}
+                        onClick={() => toggleCuisine(cat)}
+                      >
+                        {cat}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Dietary Preferences Section */}
             <div>
               <div className="flex items-center gap-2 mb-2">
@@ -170,11 +232,11 @@ export function DietaryFilterDrawer({
                 </span>
               </div>
               <p className="text-xs text-slate-500 mb-3">
-                Find recipes tailored to specific dining moments:
+                Select one or more dining moments:
               </p>
               <div className="chips" role="group" aria-label="Occasions">
                 {OCCASION_OPTIONS.map((opt) => {
-                  const isActive = selectedOccasion === opt.tag;
+                  const isActive = activeOccasions.includes(opt.tag);
                   return (
                     <button
                       key={opt.tag}

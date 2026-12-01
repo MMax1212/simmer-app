@@ -65,12 +65,12 @@ def search_recipes(
     db: DbSession,
     q: str | None = Query(default=None, max_length=100, description="Title/keyword query"),
     tag: str | None = Query(default=None),
-    cuisine: str | None = Query(default=None, max_length=50),
+    cuisine: str | None = Query(default=None, max_length=250, description="Comma-separated cuisines"),
     meal_type: str | None = Query(default=None, max_length=50),
     difficulty: str | None = Query(default=None),
     ingredient: str | None = Query(default=None, max_length=100),
     dietary: str | None = Query(default=None, description="Comma-separated dietary tags"),
-    occasion: str | None = Query(default=None, description="Occasion tag"),
+    occasion: str | None = Query(default=None, description="Comma-separated occasion tags"),
     max_time: int | None = Query(default=None, ge=1, description="Max total cooking and prep mins"),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -78,10 +78,13 @@ def search_recipes(
     query = select(Recipe).options(selectinload(Recipe.owner), selectinload(Recipe.tags))
     filters = []
 
-    # Tag filter (US2.1)
+    # Tag filter (US2.1 & Custom Hashtag Multi-Filter)
     if tag and tag.strip():
-        normalized_tag = tag.strip() if tag.strip().startswith("#") else f"#{tag.strip()}"
-        query = query.join(Recipe.tags).where(Tag.name == normalized_tag.lower())
+        raw_tags = [t.strip() for t in tag.split(",") if t.strip()]
+        unique_tags = list(dict.fromkeys(raw_tags))
+        for raw_tag in unique_tags:
+            norm = raw_tag if raw_tag.startswith("#") else f"#{raw_tag}"
+            filters.append(Recipe.tags.any(func.lower(Tag.name) == norm.lower()))
 
     # Text search across title, description, and ingredient names (US2.2)
     if q and q.strip():
@@ -94,9 +97,11 @@ def search_recipes(
             )
         )
 
-    # Faceted category & ingredient filters
+    # Faceted category & ingredient filters (multi-cuisine OR match)
     if cuisine and cuisine.strip():
-        filters.append(func.lower(Recipe.cuisine) == cuisine.strip().lower())
+        raw_cuisines = [c.strip().lower() for c in cuisine.split(",") if c.strip()]
+        if raw_cuisines:
+            filters.append(func.lower(Recipe.cuisine).in_(raw_cuisines))
     if meal_type and meal_type.strip():
         filters.append(func.lower(Recipe.meal_type) == meal_type.strip().lower())
     if difficulty and difficulty.strip():
@@ -112,10 +117,16 @@ def search_recipes(
             norm = raw_tag if raw_tag.startswith("#") else f"#{raw_tag}"
             filters.append(Recipe.tags.any(func.lower(Tag.name) == norm.lower()))
 
-    # Occasion Tag Filter (US4.4)
+    # Occasion Tag Filter (US4.4: supports single or comma-separated multi-select OR match)
     if occasion and occasion.strip():
-        norm_occasion = occasion.strip() if occasion.strip().startswith("#") else f"#{occasion.strip()}"
-        filters.append(Recipe.tags.any(func.lower(Tag.name) == norm_occasion.lower()))
+        raw_occasions = [t.strip() for t in occasion.split(",") if t.strip()]
+        unique_occasions = list(dict.fromkeys(raw_occasions))
+        occasion_clauses = []
+        for raw_occ in unique_occasions:
+            norm_occ = raw_occ if raw_occ.startswith("#") else f"#{raw_occ}"
+            occasion_clauses.append(Recipe.tags.any(func.lower(Tag.name) == norm_occ.lower()))
+        if occasion_clauses:
+            filters.append(or_(*occasion_clauses))
 
     # Max Cooking Time Filter (US4.4: prep_time + cook_time <= max_time)
     if max_time is not None:

@@ -136,4 +136,33 @@ describe("US4.2.4: AddToGroceryModal", () => {
     const submitBtn = screen.getByRole("button", { name: /generate shopping list/i });
     expect(submitBtn).toBeDisabled();
   });
+
+  it("passes append: false when 'Replace existing list' checkbox is checked", async () => {
+    const mockGenerate = vi.spyOn(api, "generateGroceryList").mockResolvedValue({
+      id: 10,
+      user_id: 1,
+      title: "Weekly Meal Prep",
+      items: [],
+      created_at: "2026-11-27",
+      updated_at: "2026-11-27",
+    });
+
+    renderWithAuth(<AddToGroceryModal isOpen={true} onClose={vi.fn()} initialRecipeId={1} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Garlic Pasta")).toBeInTheDocument();
+    });
+
+    const replaceCheckbox = screen.getByLabelText(/replace existing list/i);
+    fireEvent.click(replaceCheckbox);
+    fireEvent.click(screen.getByRole("button", { name: /generate shopping list/i }));
+
+    await waitFor(() => {
+      expect(mockGenerate).toHaveBeenCalledWith({
+        recipe_ids: [1],
+        title: "Weekly Meal Prep",
+        append: false,
+      });
+    });
+  });
 });
