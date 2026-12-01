@@ -15,7 +15,6 @@ import {
 export function Home() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const notice = (useLocation().state as { notice?: string } | null)?.notice;
   const destination = useLocation().state as {
     notice?: string;
     noticeType?: "success";
