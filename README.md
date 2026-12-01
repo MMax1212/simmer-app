@@ -161,3 +161,10 @@ See [Sprint 1 setup](docs/SPRINT1_SETUP.md) for database migration, browser test
 - Empty preferences fall back to highest average cooking rating, then newest recipes. An installation with no engagement gets newest recipes in trending. Real preferences with no matches return an empty list.
 
 The formula is fixed by the Sprint 4 spec; obsolete `TRENDING_*` overrides are removed. See [API documentation](docs/API_README.md) for exact contracts and fallback ordering. This task adds no discovery UI or database migration.
+
+## Deployment configuration
+
+See [Deployment readiness](docs/DEPLOYMENT.md) for required staging/production inputs,
+JSON CORS configuration and validation commands. Docker Compose now requires explicit
+secrets, database URL and origins; local Python/SQLite development defaults are unchanged.
+Configuration readiness does not yet establish a working PostgreSQL/container deployment.

@@ -28,12 +28,19 @@ services:
       # Expose port 8000 on the host for direct API inspection/debugging
       - "8000:8000"
     environment:
-      - PORT=8000
-      - PYTHONUNBUFFERED=1
-      # Defaults for local staging; override via .env or cloud environment injection (Task 4.0.2)
-      - SECRET_KEY=${SECRET_KEY:-staging-secret-key-change-in-production-32bytes}
-      - DATABASE_URL=${DATABASE_URL:-sqlite:////app/data/simmer.db}
-      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost,http://localhost:80,http://localhost:3000,http://localhost:5173}
+      # An explicit cloud mode enables settings validation; local dev runs outside Compose.
+      ENVIRONMENT: "${ENVIRONMENT:-staging}"
+      PYTHONUNBUFFERED: "1"
+      # Required interpolation fails before starting containers when inputs are absent.
+      SECRET_KEY: "${SECRET_KEY:?Set a unique randomly generated SECRET_KEY}"
+      DATABASE_URL: "${DATABASE_URL:?Set the deployment DATABASE_URL explicitly}"
+      # Pydantic reads list settings as JSON, not comma-separated text. [] allows same-origin only.
+      CORS_ORIGINS: "${CORS_ORIGINS:?Set CORS_ORIGINS to a JSON array}"
+      DB_SSL_MODE: "${DB_SSL_MODE:-require}"
+      DB_POOL_SIZE: "${DB_POOL_SIZE:-5}"
+      DB_MAX_OVERFLOW: "${DB_MAX_OVERFLOW:-10}"
+      DB_POOL_TIMEOUT: "${DB_POOL_TIMEOUT:-30}"
+      DB_POOL_PRE_PING: "${DB_POOL_PRE_PING:-true}"
     volumes:
       # Persistent volume for backend SQLite data when not using cloud PostgreSQL
       - simmer-backend-data:/app/data

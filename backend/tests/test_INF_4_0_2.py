@@ -125,7 +125,10 @@ def test_INF_4_0_2_criterion_3_staging_production_secret_key_invariants():
         Settings(environment="staging", secret_key="short_16_char_key!")
 
     # Sub-case E: Staging environment ACCEPTS strong 32+ character key
-    staging_settings = Settings(environment="staging", secret_key=secure_staging_key)
+    # Cloud settings now require intentional database/CORS choices as well as a key.
+    staging_settings = Settings(environment="staging", secret_key=secure_staging_key,
+                                database_url="sqlite:///./intentional-staging.db",
+                                cors_origins=[])
     assert staging_settings.secret_key == secure_staging_key
 
 

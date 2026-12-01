@@ -15,7 +15,7 @@ environment variables, OS secrets, or local `.env` files.
 
 from typing import Literal
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -50,9 +50,9 @@ class Settings(BaseSettings):
     # - db_max_overflow: Maximum additional burst connections allowed under high load.
     # - db_pool_timeout: Maximum seconds an API worker thread will wait for a free connection.
     # - db_pool_pre_ping: Liveness probe ("SELECT 1") before checkout to discard dead sockets.
-    db_pool_size: int = 5
-    db_max_overflow: int = 10
-    db_pool_timeout: int = 30
+    db_pool_size: int = Field(default=5, ge=1)
+    db_max_overflow: int = Field(default=10, ge=0)
+    db_pool_timeout: int = Field(default=30, gt=0)
     db_pool_pre_ping: bool = True
 
     # --------------------------------------------------------------------------
@@ -77,6 +77,8 @@ class Settings(BaseSettings):
         env_file=".env",
         extra="ignore",
         case_sensitive=False,
+        # Startup validation errors may reach host logs; do not echo input values.
+        hide_input_in_errors=True,
     )
 
     # --------------------------------------------------------------------------
@@ -127,25 +129,39 @@ class Settings(BaseSettings):
         """
         Prevents critical deployment vulnerabilities:
         In staging and production environments, the service will refuse to boot
-        if the insecure developer default secret key is still in use, or if the
-        key provides insufficient cryptographic entropy (< 32 characters).
+        if a published/blank key is used or the key has fewer than 32 characters.
+        Length validation does not establish entropy; deployment keys must be random.
         """
         is_cloud_env = self.environment in ("staging", "production")
 
         if is_cloud_env:
             default_dev_key = "dev-only-insecure-secret-change-me"
-            if self.secret_key == default_dev_key:
+            # Published examples and whitespace remain unsafe even when long enough.
+            placeholders = {
+                default_dev_key, "staging-secret-key-change-in-production-32bytes",
+                "change-me-to-a-long-random-string",
+            }
+            if not self.secret_key.strip() or self.secret_key.strip() in placeholders:
                 raise ValueError(
                     f"CRITICAL SECURITY INVARIANT VIOLATION: Environment is '{self.environment}', "
-                    "but 'secret_key' is set to the default development key. "
+                    "but secret_key is blank or a published placeholder. "
                     "A secure, randomly generated 256-bit secret is required."
                 )
-            if len(self.secret_key) < 32:
+            if len(self.secret_key.strip()) < 32:
                 raise ValueError(
                     f"CRITICAL SECURITY INVARIANT VIOLATION: Environment is '{self.environment}', "
                     f"but 'secret_key' length is only {len(self.secret_key)} characters. "
                     "Minimum required length is 32 characters for HMAC-SHA256."
                 )
+
+            # Cloud boot must never silently select the local database or localhost
+            # origins. Explicit SQLite/[] remain possible for an intentional local trial.
+            if "database_url" not in self.model_fields_set or not self.database_url.strip():
+                raise ValueError(
+                    "DATABASE_URL must be explicitly configured for staging/production"
+                )
+            if "cors_origins" not in self.model_fields_set:
+                raise ValueError("CORS_ORIGINS must be explicitly configured as a JSON array")
 
         return self
 
