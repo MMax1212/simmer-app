@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from app.api import admin, auth, discovery, feed, grocery, posts, recipes, users
+from app.api import admin, auth, discovery, feed, grocery, media, posts, recipes, users
 from app.core.config import settings
 from app.core.database import check_database_connection, get_db
 
@@ -33,6 +33,7 @@ app.include_router(posts.router)
 app.include_router(posts.comments_router)
 app.include_router(feed.router)
 app.include_router(grocery.router)
+app.include_router(media.router)
 
 
 @app.get("/api/health")

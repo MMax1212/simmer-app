@@ -1,8 +1,9 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.schemas.media import validate_media_location
 from app.schemas.user import RequestModel
 
 
@@ -91,7 +92,7 @@ class RecipeCreate(RequestModel):
     @field_validator("image_url")
     @classmethod
     def valid_image(cls, value: str | None) -> str | None:
-        return str(HttpUrl(value)) if value else None
+        return validate_media_location(value)
 
     @model_validator(mode="after")
     def ordered_steps(self):
