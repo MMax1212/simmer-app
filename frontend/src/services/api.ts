@@ -11,7 +11,25 @@ export const CULINARY_PREFS = [
 
 // --- US2.1: Recipe Categorization Standard Constants ---
 export const CUISINES = [
-  "Italian", "Mexican", "Asian", "American", "Mediterranean", "Indian", "French", "other"
+  "Italian",
+  "Mexican",
+  "Asian",
+  "Japanese",
+  "Chinese",
+  "Korean",
+  "Thai",
+  "Vietnamese",
+  "Indian",
+  "Mediterranean",
+  "Greek",
+  "Middle Eastern",
+  "French",
+  "Spanish",
+  "American",
+  "Caribbean",
+  "Latin American",
+  "African",
+  "other",
 ] as const;
 export const MEAL_TYPES = [
   "breakfast", "lunch", "dinner", "dessert", "snack"
@@ -180,6 +198,7 @@ export interface GroceryList {
 export interface GroceryListGeneratePayload {
   recipe_ids: number[];
   title?: string;
+  append?: boolean;
 }
 
 export interface GroceryItemCreatePayload {

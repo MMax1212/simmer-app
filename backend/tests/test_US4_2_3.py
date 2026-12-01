@@ -136,3 +136,65 @@ def test_US4_2_3_criterion_6_cross_user_protection(client, db_session):
     # user2 attempts to delete user1's item -> 403 Forbidden
     del_resp = client.delete(f"/api/v1/grocery-items/{item_id}", headers=user2_headers)
     assert del_resp.status_code == 403
+
+
+def test_US4_2_3_append_without_overriding_and_optional_replace(client, db_session):
+    """Generating from additional recipes appends and merges without overriding existing items."""
+    headers = auth_headers(client, email="append@test.com", username="append_chef")
+    user = db_session.query(User).filter_by(username="append_chef").first()
+
+    r1 = Recipe(title="Pasta", author_id=user.id)
+    r2 = Recipe(title="Curry", author_id=user.id)
+    db_session.add_all([r1, r2])
+    db_session.flush()
+
+    db_session.add_all([
+        Ingredient(recipe_id=r1.id, name="garlic", amount=2.0, unit="clove"),
+        Ingredient(recipe_id=r1.id, name="olive oil", amount=1.0, unit="tbsp"),
+        Ingredient(recipe_id=r2.id, name="garlic", amount=3.0, unit="clove"),
+        Ingredient(recipe_id=r2.id, name="curry paste", amount=2.0, unit="tbsp"),
+    ])
+    db_session.commit()
+
+    # 1. Generate initial list from Pasta
+    first = client.post(
+        "/api/v1/grocery-list/generate",
+        headers=headers,
+        json={"recipe_ids": [r1.id], "title": "My List"},
+    )
+    assert first.status_code == 201
+    olive_oil = next(i for i in first.json()["items"] if "olive oil" in i["name"].lower())
+
+    # Check off olive oil
+    client.patch(
+        f"/api/v1/grocery-items/{olive_oil['id']}",
+        headers=headers,
+        json={"is_checked": True},
+    )
+
+    # 2. Add Curry without overriding -> garlic merges to 5, checked olive oil preserved, curry paste added
+    second = client.post(
+        "/api/v1/grocery-list/generate",
+        headers=headers,
+        json={"recipe_ids": [r2.id]},
+    )
+    assert second.status_code == 201
+    items = second.json()["items"]
+    names = [i["name"].lower() for i in items]
+    assert any("olive oil" in n for n in names)
+    assert any("curry paste" in n for n in names)
+    garlic_item = next(i for i in items if "garlic" in i["name"].lower())
+    assert garlic_item["amount"] == 5.0
+    preserved_oil = next(i for i in items if "olive oil" in i["name"].lower())
+    assert preserved_oil["is_checked"] is True
+
+    # 3. Explicit append=False replaces the list
+    replaced = client.post(
+        "/api/v1/grocery-list/generate",
+        headers=headers,
+        json={"recipe_ids": [r2.id], "append": False},
+    )
+    assert replaced.status_code == 201
+    replaced_names = [i["name"].lower() for i in replaced.json()["items"]]
+    assert not any("olive oil" in n for n in replaced_names)
+    assert any("curry paste" in n for n in replaced_names)

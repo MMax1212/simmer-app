@@ -61,6 +61,7 @@ class GroceryListGenerate(BaseModel):
         max_length=MAX_RECIPES_TO_GENERATE,
     )
     title: Optional[str] = Field(DEFAULT_LIST_TITLE, max_length=MAX_TITLE_LENGTH)
+    append: bool = True
 
 
 class GroceryListOut(BaseModel):

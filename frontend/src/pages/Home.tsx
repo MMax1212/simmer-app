@@ -1,33 +1,20 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/auth";
-import { api, errorText, type FeedResponse, type RecipeSummary, type SearchFilters } from "../services/api";
+import { api, errorText, type FeedResponse } from "../services/api";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { RecommendedRecipes } from "../components/RecommendedRecipes";
 import { TrendingCarousel } from "../components/TrendingCarousel";
 import { SuggestedCooksCarousel } from "../components/SuggestedCooksCarousel";
 import { FeedCard } from "../components/FeedCard";
-import { RecipeCard } from "../components/RecipeCard";
 import {
   QuickFilterPresets,
-  QUICK_FILTER_PRESETS,
+  type QuickFilterPreset,
 } from "../components/QuickFilterPresets";
-import { BookOpen } from "lucide-react";
-
-// Filter pills configuration
-const FILTER_PRESETS = [
-  { label: "All", type: "all", value: "" },
-  { label: "Italian", type: "cuisine", value: "Italian" },
-  { label: "Mexican", type: "cuisine", value: "Mexican" },
-  { label: "Asian", type: "cuisine", value: "Asian" },
-  { label: "Breakfast", type: "meal_type", value: "breakfast" },
-  { label: "Dinner", type: "meal_type", value: "dinner" },
-  { label: "#quick", type: "tag", value: "quick" },
-  { label: "#healthy", type: "tag", value: "healthy" },
-];
 
 export function Home() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const destination = useLocation().state as {
     notice?: string;
     noticeType?: "success";
@@ -78,48 +65,17 @@ export function Home() {
     };
   }, [feedMode, user]);
 
-  // Recipe discovery state
-  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
-  const [activeFilter, setActiveFilter] = useState({ type: "all", value: "" });
-  const [recipes, setRecipes] = useState<RecipeSummary[] | null>(null);
-  const [recipesLoading, setRecipesLoading] = useState(true);
-  const [recipesError, setRecipesError] = useState<string | null>(null);
-
-  // Fetch recipes whenever the selected filter changes
-  useEffect(() => {
-    let active = true;
-    setRecipesLoading(true);
-    setRecipesError(null);
-
-    let filterParam: SearchFilters = {};
-    if (selectedPresetId) {
-      const preset = QUICK_FILTER_PRESETS.find((p) => p.id === selectedPresetId);
-      if (preset) {
-        filterParam = { ...preset.filters };
-      }
-    } else if (activeFilter.type === "cuisine") {
-      filterParam = { cuisine: activeFilter.value };
-    } else if (activeFilter.type === "meal_type") {
-      filterParam = { meal_type: activeFilter.value };
-    } else if (activeFilter.type === "tag") {
-      filterParam = { tag: activeFilter.value };
+  const handleSelectPreset = (preset: QuickFilterPreset | null) => {
+    if (!preset) return;
+    const params = new URLSearchParams();
+    if (preset.filters.dietary) params.set("dietary", preset.filters.dietary);
+    if (preset.filters.occasion) params.set("occasion", preset.filters.occasion);
+    if (preset.filters.max_time !== undefined) {
+      params.set("max_time", String(preset.filters.max_time));
     }
-
-    api
-      .searchRecipes(filterParam)
-      .then((res) => {
-        if (active) setRecipes(res.items);
-      })
-      .catch((e) => {
-        if (active) setRecipesError(errorText(e));
-      })
-      .finally(() => {
-        if (active) setRecipesLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [activeFilter, selectedPresetId]);
+    const qs = params.toString();
+    navigate(`/recipes${qs ? `?${qs}` : ""}`);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -240,90 +196,9 @@ export function Home() {
 
       {/* --- US4.4.5: Quick-Filter Preset Cards --- */}
       <QuickFilterPresets
-        selectedPresetId={selectedPresetId}
-        onSelectPreset={(preset) => {
-          setSelectedPresetId(preset ? preset.id : null);
-          if (preset) {
-            setActiveFilter({ type: "all", value: "" });
-          }
-        }}
+        selectedPresetId={null}
+        onSelectPreset={handleSelectPreset}
       />
-
-      {/* --- US2.1 (Task 2.1.4): Category Filter Pills Bar --- */}
-      <section className="card">
-        <div className="flex flex-col gap-2">
-          <label className="text-sm font-semibold">Filter by Category & Tags:</label>
-          <div className="chips" role="group" aria-label="Category and tag filter">
-            {FILTER_PRESETS.map((preset) => {
-              const isSelected =
-                !selectedPresetId &&
-                activeFilter.type === preset.type &&
-                activeFilter.value.toLowerCase() === preset.value.toLowerCase();
-              return (
-                <button
-                  key={preset.label}
-                  type="button"
-                  className={`chip ${isSelected ? "on" : ""}`}
-                  onClick={() => {
-                    setSelectedPresetId(null);
-                    setActiveFilter(
-                      isSelected && preset.type !== "all"
-                        ? { type: "all", value: "" }
-                        : { type: preset.type, value: preset.value }
-                    );
-                  }}
-                >
-                  {preset.label}
-                  {isSelected && preset.type !== "all" && <span className="ml-1 font-bold">×</span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Recipe Discovery Grid */}
-      <section style={{ minHeight: "280px" }}>
-        {recipesError && <ErrorMessage error={recipesError} />}
-        {recipesLoading && recipes === null && <p className="muted">Loading recipes…</p>}
-
-        {recipes && recipes.length === 0 && (
-          <div
-            className="flex flex-col items-center gap-3 py-12 text-center card"
-            style={{ opacity: recipesLoading ? 0.6 : 1, transition: "opacity 0.15s ease" }}
-          >
-            <BookOpen size={48} className="text-stone-400" />
-            <h3 className="text-lg font-semibold">No recipes found</h3>
-            <p className="muted">No recipes match the selected filter criteria.</p>
-            {(activeFilter.type !== "all" || selectedPresetId) && (
-              <button
-                type="button"
-                className="secondary small mt-2"
-                onClick={() => {
-                  setSelectedPresetId(null);
-                  setActiveFilter({ type: "all", value: "" });
-                }}
-              >
-                Reset Filter
-              </button>
-            )}
-          </div>
-        )}
-
-        {recipes && recipes.length > 0 && (
-          <div
-            className="recipe-grid"
-            style={{
-              opacity: recipesLoading ? 0.6 : 1,
-              transition: "opacity 0.15s ease",
-            }}
-          >
-            {recipes.map((r) => (
-              <RecipeCard key={r.id} recipe={r} />
-            ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 }

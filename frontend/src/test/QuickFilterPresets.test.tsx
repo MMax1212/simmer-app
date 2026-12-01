@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as AuthContext from "../context/auth";
 import { Home } from "../pages/Home";
@@ -121,10 +121,8 @@ describe("US4.4.5: Quick-Filter Preset Cards on Home Explore Page", () => {
     expect(handleSelect).toHaveBeenCalledWith(null);
   });
 
-  // --- AC4: Home Page Integration and Filtering ---
-  it("US4.4.5: Home explore page mounts preset cards and queries searchRecipes with preset filters (AC4)", async () => {
-    const searchSpy = vi.spyOn(api, "searchRecipes").mockResolvedValue(mockRecipeResults);
-
+  // --- AC4: Home Page Integration and Navigation to Explore Recipes ---
+  it("US4.4.5: Home page mounts preset cards and navigates to /recipes with preset filters (AC4)", async () => {
     fetchMock.mockImplementation(async (url) => {
       if (String(url).includes("/feed")) {
         return respond({ items: [], next_cursor: null });
@@ -132,38 +130,40 @@ describe("US4.4.5: Quick-Filter Preset Cards on Home Explore Page", () => {
       return respond([]);
     });
 
+    const LocationDisplay = () => {
+      const loc = useLocation();
+      return <div data-testid="location-display">{`${loc.pathname}${loc.search}`}</div>;
+    };
+
     const actor = userEvent.setup();
     render(
-      <MemoryRouter>
-        <Home />
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/recipes" element={<LocationDisplay />} />
+        </Routes>
       </MemoryRouter>
     );
 
-    // Initial load calls searchRecipes without preset
-    await waitFor(() => expect(searchSpy).toHaveBeenCalled());
+    // Filter bar and bottom recipe discovery grid should NOT be rendered on Home
+    expect(screen.queryByText(/Filter by Category & Tags/i)).not.toBeInTheDocument();
 
     const dateNightBtn = await screen.findByRole("button", { name: /date night dinner/i });
+    expect(dateNightBtn).toBeInTheDocument();
     await actor.click(dateNightBtn);
 
-    // Should call searchRecipes with occasion="date-night"
-    await waitFor(() => {
-      expect(searchSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ occasion: "date-night" })
-      );
-    });
+    expect(await screen.findByTestId("location-display")).toHaveTextContent(
+      "/recipes?occasion=date-night"
+    );
   });
 
-  // --- AC5: Home Recipe Grid Uses RecipeCard with Dietary & Occasion Badges ---
-  it("US4.4.5: Home recipe grid displays RecipeCard with dietary badge pills and occasion icons (AC5)", async () => {
+  // --- AC5: Recipe Grid Uses RecipeCard with Dietary & Occasion Badges ---
+  it("US4.4.5: RecipesPage grid displays RecipeCard with dietary badge pills and occasion icons (AC5)", async () => {
     vi.spyOn(api, "searchRecipes").mockResolvedValue(mockRecipeResults);
-    fetchMock.mockImplementation(async (url) => {
-      if (String(url).includes("/feed")) return respond({ items: [], next_cursor: null });
-      return respond([]);
-    });
 
     render(
-      <MemoryRouter>
-        <Home />
+      <MemoryRouter initialEntries={["/recipes"]}>
+        <RecipesPage />
       </MemoryRouter>
     );
 

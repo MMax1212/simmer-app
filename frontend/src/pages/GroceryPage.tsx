@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  Check,
   CheckCircle2,
   Circle,
+  Pencil,
   Plus,
   Trash2,
   ShoppingCart,
   ArrowRight,
   AlertCircle,
+  X,
 } from "lucide-react";
 import {
   api,
@@ -36,6 +39,10 @@ export function GroceryPage() {
   const [unit, setUnit] = useState<string>("count");
   const [department, setDepartment] = useState<string>("Other");
   const [isAdding, setIsAdding] = useState(false);
+
+  // Inline amount editing state
+  const [editingItemId, setEditingItemId] = useState<number | null>(null);
+  const [editAmountValue, setEditAmountValue] = useState<string>("");
 
   useEffect(() => {
     let active = true;
@@ -98,6 +105,44 @@ export function GroceryPage() {
 
     try {
       await api.deleteGroceryItem(itemId);
+    } catch (err) {
+      setList({ ...list, items: previousItems });
+      setError(errorText(err));
+    }
+  }
+
+  function startEditAmount(item: GroceryItem) {
+    setEditingItemId(item.id);
+    setEditAmountValue(String(item.amount));
+    setError(null);
+  }
+
+  function cancelEditAmount() {
+    setEditingItemId(null);
+    setEditAmountValue("");
+  }
+
+  async function saveEditAmount(item: GroceryItem) {
+    if (!list) return;
+    const parsed = Number(editAmountValue);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setError("Amount must be greater than 0.");
+      return;
+    }
+
+    const previousItems = list.items;
+    setEditingItemId(null);
+
+    // Optimistic update
+    setList({
+      ...list,
+      items: list.items.map((i) =>
+        i.id === item.id ? { ...i, amount: parsed } : i
+      ),
+    });
+
+    try {
+      await api.updateGroceryItem(item.id, { amount: parsed });
     } catch (err) {
       setList({ ...list, items: previousItems });
       setError(errorText(err));
@@ -284,47 +329,137 @@ export function GroceryPage() {
                   </h2>
                 </div>
 
-                <ul className="divide-y divide-slate-100">
-                  {deptItems.map((item) => (
+                <ul className="space-y-2" style={{ listStyle: "none", paddingLeft: 0 }}>
+                  {deptItems.map((item) => {
+                    const isEditing = editingItemId === item.id;
+                    return (
                     <li
                       key={item.id}
-                      className="py-2.5 flex items-center justify-between gap-3 group hover:bg-slate-50/50 px-2 rounded-lg transition-colors"
+                      className="flex items-center justify-between gap-3 group rounded-lg transition-colors"
+                      style={{
+                        background: item.is_checked ? "#f1f5f9" : "#f8fafc",
+                        border: "1px solid #e2e8f0",
+                        padding: "0.65rem 0.75rem",
+                      }}
                     >
-                      <button
-                        type="button"
-                        onClick={() => handleToggleCheck(item)}
-                        className="flex items-center gap-3 text-left flex-1 min-w-0"
-                      >
-                        {item.is_checked ? (
-                          <CheckCircle2 className="w-5 h-5 text-emerald-500 flex-shrink-0" />
-                        ) : (
-                          <Circle className="w-5 h-5 text-slate-300 group-hover:text-amber-500 flex-shrink-0" />
-                        )}
-                        <span
-                          className={`text-sm ${
-                            item.is_checked
-                              ? "line-through text-slate-400 font-normal"
-                              : "text-slate-900 font-medium"
-                          }`}
+                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => startEditAmount(item)}
+                          aria-label={`Edit amount for ${item.name}`}
+                          title="Edit amount"
+                          className="p-1.5 rounded-md transition-colors cursor-pointer flex-shrink-0"
+                          style={{
+                            background: "#ffffff",
+                            border: "1px solid #cbd5e1",
+                            color: "#475569",
+                          }}
                         >
-                          <span className="font-semibold">
-                            {item.amount} {item.unit !== "count" && item.unit}
-                          </span>{" "}
-                          {item.name}
-                        </span>
-                      </button>
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+
+                        {isEditing ? (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              saveEditAmount(item);
+                            }}
+                            className="flex items-center gap-1.5 flex-1 min-w-0"
+                          >
+                            <input
+                              type="number"
+                              step="any"
+                              min="0.01"
+                              aria-label={`New amount for ${item.name}`}
+                              value={editAmountValue}
+                              onChange={(e) => setEditAmountValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Escape") cancelEditAmount();
+                              }}
+                              className="w-20 px-2 py-1 border border-amber-400 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                              style={{ width: "5rem" }}
+                              autoFocus
+                            />
+                            <span className="text-sm text-slate-700 truncate">
+                              {item.unit !== "count" ? `${item.unit} ` : ""}
+                              {item.name}
+                            </span>
+                            <button
+                              type="submit"
+                              aria-label={`Save amount for ${item.name}`}
+                              className="p-1 rounded-md cursor-pointer"
+                              style={{
+                                background: "#15803d",
+                                borderColor: "#15803d",
+                                color: "#ffffff",
+                              }}
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelEditAmount}
+                              aria-label="Cancel edit amount"
+                              className="p-1 rounded-md cursor-pointer"
+                              style={{
+                                background: "#f1f5f9",
+                                borderColor: "#cbd5e1",
+                                color: "#475569",
+                              }}
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </form>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCheck(item)}
+                            className="flex items-center gap-3 text-left flex-1 min-w-0"
+                            style={{
+                              background: "transparent",
+                              border: "none",
+                              padding: 0,
+                              color: "inherit",
+                              fontWeight: "inherit",
+                            }}
+                          >
+                            {item.is_checked ? (
+                              <CheckCircle2 className="w-5 h-5 text-emerald-500 flex-shrink-0" />
+                            ) : (
+                              <Circle className="w-5 h-5 text-slate-300 group-hover:text-amber-500 flex-shrink-0" />
+                            )}
+                            <span
+                              className={`text-sm ${
+                                item.is_checked
+                                  ? "line-through text-slate-400 font-normal"
+                                  : "text-slate-900 font-medium"
+                              }`}
+                            >
+                              <span className="font-semibold">
+                                {item.amount} {item.unit !== "count" && item.unit}
+                              </span>{" "}
+                              {item.name}
+                            </span>
+                          </button>
+                        )}
+                      </div>
 
                       <button
                         type="button"
                         aria-label={`Delete ${item.name}`}
                         onClick={() => handleDeleteItem(item.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-all"
+                        className="opacity-70 group-hover:opacity-100 p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-all"
+                        style={{
+                          background: "transparent",
+                          border: "none",
+                        }}
                         title="Remove item"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               </section>
             );
