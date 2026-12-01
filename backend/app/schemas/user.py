@@ -53,6 +53,9 @@ class UserPublic(BaseModel):
     avatar_url: str | None
     culinary_preferences: list[str]
     created_at: datetime
+    followers_count: int = 0
+    following_count: int = 0
+    is_following: bool = False
 
 
 # --- US1.1 & US1.2: Authenticated & Admin Profile Response ---

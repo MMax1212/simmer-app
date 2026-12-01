@@ -91,8 +91,8 @@ export function UserSearchInput({
     if (onSelectUser) {
       onSelectUser(user);
     } else {
-      // Default action: navigate to friends directory with search query
-      navigate(`/friends?q=${encodeURIComponent(user.username)}`);
+      // Navigate directly to the chef's public profile page
+      navigate(`/users/${encodeURIComponent(user.username)}`);
     }
   };
 
@@ -123,6 +123,9 @@ export function UserSearchInput({
       if (activeIndex >= 0 && activeIndex < results.length) {
         e.preventDefault();
         handleSelect(results[activeIndex]);
+      } else if (activeIndex === -1 && results.length === 1) {
+        e.preventDefault();
+        handleSelect(results[0]);
       }
     } else if (e.key === "Escape") {
       e.preventDefault();
@@ -243,7 +246,7 @@ export function UserSearchInput({
                   )}
 
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-stone-900 truncate">
+                    <p className="text-sm font-semibold text-stone-900 hover:text-orange-600 transition-colors truncate">
                       @{user.username}
                     </p>
                     <p className="text-xs text-stone-500 truncate">

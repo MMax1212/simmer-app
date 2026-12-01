@@ -1,9 +1,10 @@
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import case, func, select
+from sqlalchemy.orm import selectinload
 
 from app.api.deps import CurrentUser, DbSession, OptionalUser
 from app.models import CompletedRecipe, Post, Recipe, SavedPost, User, UserFollow
-from app.schemas.recipe import CookingHistoryItemOut
+from app.schemas.recipe import CookingHistoryItemOut, RecipeSummaryOut
 from app.schemas.user import (
     FollowToggleResponse,
     ProfileUpdate,
@@ -313,8 +314,51 @@ def search_users(
 
 # --- US1.3: User Profile Management (Public User Profile Lookup) ---
 @router.get("/{username}", response_model=UserPublic)
-def read_user(username: str, db: DbSession):
+def read_user(username: str, db: DbSession, current_user: OptionalUser = None):
+    """Fetch a chef's public profile along with follower counts and follow status.
+
+    Accepts an optional authenticated user so the response reflects whether
+    the viewer already follows this chef.
+    """
     user = db.scalar(select(User).where(func.lower(User.username) == username.lower()))
     if user is None or not user.is_active:
         raise HTTPException(status_code=404, detail="User not found")
-    return user
+
+    followers_count, following_count = _get_follow_counts(db, user.id)
+    is_following = False
+    if current_user is not None:
+        is_following = db.scalar(
+            select(UserFollow).where(
+                UserFollow.follower_id == current_user.id,
+                UserFollow.following_id == user.id,
+            )
+        ) is not None
+
+    return UserPublic(
+        id=user.id,
+        username=user.username,
+        bio=user.bio,
+        avatar_url=user.avatar_url,
+        culinary_preferences=user.culinary_preferences,
+        created_at=user.created_at,
+        followers_count=followers_count,
+        following_count=following_count,
+        is_following=is_following,
+    )
+
+
+# --- Public User Recipes Lookup ---
+@router.get("/{username}/recipes", response_model=list[RecipeSummaryOut])
+def get_user_recipes(username: str, db: DbSession):
+    """Return all recipes published by a given active user, newest first."""
+    user = db.scalar(select(User).where(func.lower(User.username) == username.lower()))
+    if user is None or not user.is_active:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    recipes = db.scalars(
+        select(Recipe)
+        .options(selectinload(Recipe.owner), selectinload(Recipe.tags))
+        .where(Recipe.author_id == user.id)
+        .order_by(Recipe.created_at.desc())
+    ).all()
+    return recipes

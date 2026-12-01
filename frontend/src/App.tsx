@@ -14,6 +14,7 @@ import { RecipeForm } from "./pages/RecipeForm";
 import { Register } from "./pages/Register";
 import { RecipesPage } from "./pages/RecipesPage";
 import { FindFriends } from "./pages/FindFriends";
+import { UserProfilePage } from "./pages/UserProfilePage";
 import "./styles.css";
 
 export default function App() {
@@ -28,6 +29,8 @@ export default function App() {
             <Route path="/recipes" element={<RecipesPage />} />
             {/* US4.1: Friend Search & Network Directory */}
             <Route path="/friends" element={<FindFriends />} />
+            {/* Public Chef Profile & Recipes View */}
+            <Route path="/users/:username" element={<UserProfilePage />} />
             {/* US1.1: User Account Registration & Login */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />

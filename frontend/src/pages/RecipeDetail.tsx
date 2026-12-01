@@ -127,7 +127,15 @@ export function RecipeDetail() {
     <article className="card">
       <h1>{recipe.title}</h1>
       <div className="flex items-center gap-3 my-1">
-        <p className="muted">by {recipe.author_username}</p>
+        <p className="muted">
+          by{" "}
+          <Link
+            to={`/users/${encodeURIComponent(recipe.author_username)}`}
+            className="font-semibold text-slate-800 hover:text-rose-600 transition-colors"
+          >
+            @{recipe.author_username}
+          </Link>
+        </p>
         <FollowButton
           targetUserId={recipe.author_id}
           targetUsername={recipe.author_username}
