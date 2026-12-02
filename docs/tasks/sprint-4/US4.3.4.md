@@ -3,47 +3,41 @@ id: US4.3.4
 story: US4.3
 sprint: 4
 assignee: Ulises Diaz
+estimate_hours: 4
 ---
 
-# Personalized recommendations on Home
+# Show recommendations based on the signed-in user's preferences
 
-Tracks issue #66 in PR #99, following spec_4.md sections 4.3 and 6. Implemented on the
-existing Ulises branch; no backend changes or new dependencies.
+## Description
 
-## Behavior
+Serves US4.3 by adding Recommended for You between trending and the Home timeline. Implements issue #66 in PR #99 using the existing authenticated discovery endpoint. Backend matching, new dependencies and dedicated cold-start guidance are outside this UI increment. The 4-hour estimate comes from Sprint 4 Plan Task 4.3.4.
 
-- Signed-in users see Recommended for You between trending and the timeline.
-- Fetch five cards from the authenticated recommended endpoint through api.ts.
-- Preserve server preference relevance/fallback order and link to recipe detail.
-- Reuse DiscoveryRecipeCard with trending for consistent public card fields/photos.
-- Render loading, empty, error and retry states independently from Home's other requests.
-- Hide the section and avoid private requests while authentication is unresolved or absent.
-- Key request state to account and saved preferences: old cards disappear synchronously
-  on account changes/preferences edits. Ignore late responses after unmount or retry.
-- Server-side empty-preference fallback is preserved without calling fallback cards matches.
-  Dedicated cold-start guidance/badges remain Task 4.3.5, not this increment.
+## Specs
 
-## Why these tests
+- Signed-in Home users request up to five cards from GET /api/v1/recipes/recommended through frontend/src/services/api.ts with the current bearer session. Preserve the server's relevance/fallback ordering and link cards to recipe detail.
+- Reuse DiscoveryRecipeCard so trending and recommended cards expose consistent public recipe fields and image behavior.
+- Show independent loading, successful empty, error and Retry states without blocking trending or the timeline.
+- While authentication is absent or unresolved, hide the section and do not make private requests.
+- Key state to the authenticated account and saved culinary preferences. Account changes or preference edits remove obsolete cards synchronously; ignore late requests after account changes, unmount or retry.
+- Retain server empty-preference fallback without describing fallback cards as preference matches. US4.3.5 supplies dedicated badges and guidance.
+- Interfaces: frontend/src/pages/Home.tsx, frontend/src/components/RecommendedRecipes.tsx, frontend/src/components/DiscoveryRecipeCard.tsx, api.getRecommendedRecipes in frontend/src/services/api.ts, frontend/src/test/RecommendedRecipes.test.tsx and the real-API browser recommendation/logout journey.
 
-Component tests isolate UI and session boundaries from backend matching. Deferred promises
-make pending states and late cross-account responses observable. Profile-edit/logout cases
-protect against stale private suggestions. The API-client case verifies bearer headers that
-component spies cannot exercise. Test comments explain these regression risks.
+## Requirements
 
-A real-browser test creates recipes and saves preferences via the real API, then verifies
-that Home displays a matching recipe, excludes the unrelated recipe, and removes the private
-section on logout while leaving public trending available. This checks the integrated path
-that mocked component tests cannot prove.
+- Use the existing authentication provider and central API client. Never reuse another account's cards or credentials.
+- Keep public trending and existing feed behavior independent from recommendation failures and logout.
+- Preserve draft/saved profile semantics and server matching order; the UI must not invent alternate ranking or matching rules.
+- Add no backend endpoint, schema migration or dependency. Tests use deferred promises for late-response races and explain the risks each scenario checks.
 
-## Test-first verification
+## Acceptance criteria
 
-After adding tests and an empty UI scaffold, five behavior tests failed and two passed.
-The implementation made all seven cases pass. Existing trending tests protect the shared
-card extraction; feed/admin mocks now include a separate recommendations response.
+1. A signed-in user requests limit=5 and sees the returned recommendation cards between trending and the timeline, in server order and with working detail links (render/order/Home-placement component coverage).
+2. The real API client sends the current bearer credentials to the recommended endpoint (authenticated API-client case).
+3. Visitors and unresolved sessions see no private section and initiate no recommendation request (authentication visibility cases).
+4. Loading, empty results, server failure and a successful Retry are displayed independently from public trending and feed state (state/retry component cases).
+5. Preference edits, account changes and logout immediately clear obsolete cards; delayed earlier responses cannot restore them (deferred-response and session-isolation cases).
+6. A real account with stored culinary preferences sees a matching recipe, excludes an unrelated recipe, and loses the private section on logout while public trending remains (real-API browser recommendation/logout journey).
 
-- Full frontend: 105 tests passed.
-- TypeScript/Vite production build passed.
-- Browser integration: 4 tests passed, including the real-API recommendation/logout journey.
+### Recorded verification
 
-Submitted for review in existing PR #99 from Ulises. Peer review and merge remain pending;
-this submission does not update main.
+Original implementation PR #99 contains the recommendation UI, shared-card extraction and tests. Against an empty scaffold, five behavior cases failed and two passed; all seven then passed after implementation. Historical checks: 105 frontend tests, production build and four browser integration cases passed. These are recorded results, not new application test runs for this documentation-only correction.
