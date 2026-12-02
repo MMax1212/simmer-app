@@ -3,57 +3,41 @@ id: US4.3.6
 story: US4.3
 sprint: 4
 assignee: Ulises Diaz
+estimate_hours: 5
 ---
 
-# Discovery integration verification
+# Verify discovery ranking and preference matching through real HTTP requests
 
-Tracks issue #71 in PR #101, using the existing Ulises branch. No production logic,
-frontend code, schema, dependencies or shared test fixtures are changed.
+## Description
 
-## Coverage audit
+Serves US4.3 by adding integration tests for persisted engagement, ranking accuracy, clock-based score decay and saved-profile recommendation changes. Implements issue #71 in PR #101. The 5-hour estimate comes from Sprint 4 Plan Task 4.3.6. Production ranking/matching already existed; this increment adds backend acceptance coverage without changing production source, frontend code, schema, dependencies or shared fixtures.
 
-| Requirement | Existing coverage | Added integration coverage |
-| --- | --- | --- |
-| Formula weights and aggregation | 4.3.1 query tests; 4.3.2 API summaries | HTTP likes on multiple posts, comments and cooking logs produce exact public scores; unlike changes the persisted score |
-| Recipe-age decay | Service test with a later clock | Both API routes return independently calculated scores and reverse ordering after 24 hours; limit=1 returns the newly highest-ranked recipe |
-| Preference matching | Normalization, tags, meal type, authorization, pagination and fallback tests | Real saved-profile PUTs change recommendations; a second account retains its own matches; query parameters cannot override the saved profile |
-| Browser integration | Real-API matching/logout and cold-start onboarding; mobile carousel | Reused existing journeys; no duplicate browser test added |
+## Specs
 
-## Why these tests
+- backend/tests/test_US4_3_6.py exercises real likes/unlikes, comments, cooking logs and profile writes, followed by GET /api/v1/recipes/trending and GET /api/v1/recipes/recommended. Ranking/matching services are not mocked.
+- Create multiple recipe-linked posts and engagement rows so multiplied joins or omitted events change independently calculated expected scores: (likes*2 + comments*3 + cooking_logs*5)/(recipe_age_hours+2)^1.5.
+- Verify unliking changes persisted counts and both discovery responses. Use two cooks when creating two cooking logs so setup respects the real cooldown.
+- Inject only the discovery clock, with known recipe ages; advancing it 24 hours decreases exact scores and reverses ranking, and limit=1 returns the new leader.
+- Update saved preferences through the profile API, then read recommendations. The first account's matches change, a second account retains its own preferences, and query parameters cannot override the saved profile.
+- Use the existing isolated in-memory database fixture. Reuse existing real-browser matching/logout, cold-start onboarding and mobile-carousel journeys instead of adding duplicate browser tests.
 
-The new suite crosses HTTP write routes, persisted database rows, ranking/matching SQL,
-and response serialization without mocking scoring or matching. API score/order checks
-cover wiring mistakes that isolated query tests cannot detect. Multiple posts/comments
-make count multiplication observable. Two real cooks respect the cooking-log cooldown.
+## Requirements
 
-Expected scores are literal calculations from the specification, not production constants.
-A single captured clock a day ahead of writes keeps event inclusion stable; recipes have
-known relative ages. Only discovery time is injected. The in-memory database fixture keeps
-these tests away from local application data. Comments explain unusual setup and risks.
+- Cross actual FastAPI HTTP routes, SQLAlchemy persistence, ranking/matching SQL and response serialization. Expected scores are literal calculations from the specification, not imported production constants.
+- Keep fixtures isolated from user data; use a stable captured clock and valid authenticated accounts. Respect production cooking-log constraints.
+- Add assertions for existing behavior without manufacturing a production defect or weakening a test to force a red/green history.
+- Explain regression risks and unusual setup in comments. New Python uses 100-character lines with no indentation tabs or trailing whitespace. Existing backend suites must remain passing.
 
-## Test-first and sensitivity checks
+## Acceptance criteria
 
-Existing ranking/matching behavior already existed, so no production bug was manufactured
-to make new coverage turn green. A test setup initially attempted two logs from one cook;
-the real cooldown correctly rejected the second, and the setup was corrected to two cooks.
-All five new integration cases then passed without changing production code.
+1. Real HTTP likes on multiple posts, comments and two valid cooking logs produce exact independently calculated scores and counts through both discovery routes (test_http_engagement_writes_feed_exact_gravity_scores, parameterized by endpoint).
+2. Unliking through HTTP reduces the stored like count and expected discovery score (the same engagement integration case).
+3. Advancing discovery time by 24 hours changes scores by the specified recipe-age formula, reverses order and makes limit=1 return the new leader (test_api_clock_advance_decays_scores_and_changes_first_page, parameterized by endpoint).
+4. A real saved-profile edit changes the first account's matches while the second account retains its own matches (test_saved_profile_edits_change_matches_without_changing_other_accounts).
+5. Query parameters cannot replace saved-profile preferences, and a genuine nonmatch remains empty (the same saved-profile integration case).
 
-Three isolated child-process mutations confirmed that assertions catch:
+### Recorded verification and sensitivity checks
 
-- An incorrect like weight (3 instead of 2).
-- An incorrect gravity exponent (1 instead of 1.5).
-- A route ignoring saved preferences and returning fallback results.
+Original implementation PR #101 adds five parameterized integration cases. They passed without production changes after correcting test setup to use two cooks. Three isolated child-process mutations were each caught by assertion: wrong like weight (3 instead of 2), wrong exponent (1 instead of 1.5), and a route ignoring saved preferences. Mutations affected in-memory globals in child interpreters, not repository source.
 
-Each mutation failed by assertion; collection/setup errors were not counted as detections.
-Mutations changed in-memory globals only inside child interpreters, never repository source.
-
-## Validation and submission boundary
-
-- Five new integration cases passed before sensitivity checks.
-- All three deliberate mistakes were caught by the relevant new cases.
-- New Python file passes 100-character line length, no tabs/trailing whitespace checks.
-- Full backend regression: 281 passed, with two existing dependency/duplicate-follow warnings.
-
-Submitted with 4.3.5 in PR #101 from Ulises. Peer review and merge remain pending.
-This submission does not update main. SQLite runtime is verified; PostgreSQL staging execution
-remains a separate check and is not established by these tests.
+Historical full backend regression passed 281 tests with two existing dependency/duplicate-follow warnings; formatting checks passed. These are recorded results, not fresh application tests for this documentation correction. SQLite execution was verified; PostgreSQL runtime staging verification remains separate.
