@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Clock, Flame, Heart, Utensils } from "lucide-react";
 import type { TrendingRecipe } from "../services/api";
@@ -5,21 +6,19 @@ import type { TrendingRecipe } from "../services/api";
 /** Shared public fields keep trending and personalized cards consistent. */
 export function DiscoveryRecipeCard({ recipe, rank }: { recipe: TrendingRecipe; rank?: number }) {
   const navigate = useNavigate();
+  const [imgError, setImgError] = useState(false);
 
   return (
     <Link to={`/recipes/${recipe.id}`} className="recipe-card trending-card group">
       {rank !== undefined && <span className="trending-rank-badge">#{rank}</span>}
-      {recipe.image_url ? (
+      {recipe.image_url && !imgError ? (
         <div className="overflow-hidden rounded-xl">
           <img
             src={recipe.image_url}
             alt=""
             loading="lazy"
             className="transition-transform duration-300 group-hover:scale-105"
-            onError={(event) => {
-              // Hide unavailable photos without hiding the recipe's readable title.
-              event.currentTarget.hidden = true;
-            }}
+            onError={() => setImgError(true)}
           />
         </div>
       ) : (
