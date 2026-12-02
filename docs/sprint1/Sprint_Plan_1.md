@@ -1,12 +1,14 @@
-# Sprint 1 Plan — CMPS 115 Software Methodology
+# Sprint 1 Plan — CSE 115A / CMPS 115 Software Methodology
 
+**GitHub Repo:** https://github.com/MMax1212/simmer-app  
 **Document Name:** Sprint 1 Plan  
 **Product Name:** Simmer  
-**Team Name:** Team Simmer  
+**Team Name:** Team Simmer (Maximo Mora, Bryan Moreno, Ulises Diaz, John Weaver, Benjamin Ong)  
 **Sprint Period:** October 12, 2026 – October 25, 2026  
 **Sprint Completion Date:** October 25, 2026  
-**Revision:** 1.1  
-**Revision Date:** October 11, 2026  
+**Revision:** 1.2  
+**Revision Date:** December 1, 2026  
+**Reference Document:** [Release_Plan_v1.0.md](../Release_Plan_v1.0.md)  
 
 ---
 
@@ -96,11 +98,11 @@
 
 | Team Member | Role(s) | Primary Sprint Responsibilities |
 | :--- | :--- | :--- |
-| **Maximo Mora** | Product Owner (PO), Full-Stack Developer | Requirements clarification, scope acceptance, frontend auth forms & admin console. |
-| **Bryan Moreno** | Scrum Master, DevOps / Backend Developer | Sprint process coordination, Git & CI/CD pipeline, backend auth endpoints & RBAC. |
-| **Ulises Diaz** | Frontend Developer, UI/UX Lead | UI/UX component design, responsive styling, profile editing interface & recipe views. |
-| **John Weaver** | Database Architect, Backend Developer | Database modeling, schema migrations, recipe API endpoints & query optimization. |
-| **Benjamin Ong** | QA & Testing Lead, Developer | Test harness setup, unit/integration test suites, security validation & regression testing. |
+| **Maximo Mora** | Product Owner (PO), Full-Stack Developer | Repository initialization, architecture/release documentation, Sprint 1 specs/intents, **US1.5 ("My Recipes" personal recipe library)**, and backend test stabilization. |
+| **Bryan Moreno** | Scrum Master, Full-Stack Developer | Sprint 1 process coordination, daily standups, and **US1.4 (Recipe Creation & Saving: structured authoring API & frontend recipe form)**. |
+| **Benjamin Ong** | Full-Stack Developer | **US1.1 (User Account Registration & Login: auth endpoints, JWT/password security, frontend login/signup UI & auth tests)** and initial Docker setup. |
+| **John Weaver** | Full-Stack Developer | **US1.3 (User Profile Management: profile personalization, culinary preferences, bio/avatar updates)** and initial Sprint 1 auth/recipe schema scaffolding. |
+| **Ulises Diaz** | Full-Stack Developer | GitHub Actions CI/CD pipelines, Alembic migration rollback & portable frontend setup, API contract alignment, validation fixes, and regression test coverage. |
 
 ---
 
@@ -110,11 +112,11 @@ Every team member has been assigned their starting user story and specific initi
 
 | Team Member | Initial User Story | Initial Task Assignment | Estimated Hours |
 | :--- | :--- | :--- | :---: |
-| **Bryan Moreno** | **US1.1** (User Auth) | **Task 1.1:** Initialize Git repository, branch protections, and CI/CD environment | 4 hrs |
-| **Maximo Mora** | **US1.1** (User Auth) | **Task 1.2:** Design account registration and login UI mockups/components | 3 hrs |
-| **John Weaver** | **US1.1** (User Auth) | **Task 1.3:** Create user authentication database schema and migration scripts | 4 hrs |
-| **Ulises Diaz** | **US1.3** (Profile) | **Task 3.1:** Design profile view and editable profile settings interface | 3 hrs |
-| **Benjamin Ong** | **US1.1** (User Auth) | **Task 1.7:** Write testing scaffold & unit test plan for authentication workflows | 6 hrs |
+| **Maximo Mora** | **US1.5** (Personal Recipe Tab) | **Task 1.1 / 5.1:** Initialize Git repository, specs, and "My Recipes" personal library layout | 4 hrs |
+| **Bryan Moreno** | **US1.4** (Recipe Authoring) | **Task 4.1:** Design recipe authoring interface and backend persistence structure | 3 hrs |
+| **Benjamin Ong** | **US1.1** (User Auth) | **Task 1.3:** Create user authentication schema, JWT security, and registration/login workflows | 4 hrs |
+| **John Weaver** | **US1.3** (Profile) | **Task 3.1:** Design profile view, culinary preferences, and editable settings interface | 3 hrs |
+| **Ulises Diaz** | **US1.1 / CI** (Infrastructure & QA) | **Task 1.7:** Configure CI/CD test runners, migration checks, and regression validation harness | 6 hrs |
 
 ---
 
@@ -142,11 +144,11 @@ Hours
 
 | User Story | Tasks Not Started | Tasks in Progress | Tasks Completed |
 | :--- | :--- | :--- | :---: |
-| **US1.1: User Account Registration & Login** *(5 pts)* | • Task 1.4: Implement backend registration logic (5h)<br>• Task 1.5: Input validation & error messages (3h)<br>• Task 1.6: Connect frontend forms to API (5h) | • **Task 1.1:** Init Git repo & CI/CD [Bryan, 4h]<br>• **Task 1.2:** Design registration UI [Maximo, 3h]<br>• **Task 1.3:** Create user DB schema [John, 4h]<br>• **Task 1.7:** Test account creation [Benjamin, 6h] | *None (Day 1)* |
-| **US1.2: Admin Account & RBAC** *(5 pts)* | • Task 2.1: Design admin interface (3h)<br>• Task 2.2: Admin DB schema & flags (3h)<br>• Task 2.3: RBAC middleware (4h)<br>• Task 2.4: Admin management API (5h)<br>• Task 2.5: Connect admin frontend (3h)<br>• Task 2.6: Security & role testing (5h) | *(Scheduled after US1.1 foundational auth completes)* | *None (Day 1)* |
-| **US1.3: User Profile Management** *(3 pts)* | • Task 3.2: Profile update backend endpoint (4h)<br>• Task 3.3: Connect profile form to DB (3h)<br>• Task 3.4: Profile input validation (2h)<br>• Task 3.5: Integration tests for profile (5h) | • **Task 3.1:** Design profile interface [Ulises, 3h] | *None (Day 1)* |
-| **US1.4: Recipe Creation & Saving** *(5 pts)* | • Task 4.1: Design recipe creation UI (3h)<br>• Task 4.2: Recipe DB schema (4h)<br>• Task 4.3: Implement recipe form (5h)<br>• Task 4.4: Recipe saving backend service (5h)<br>• Task 4.5: Connect recipes to user accounts (4h)<br>• Task 4.6: Multi-recipe test suite (6h) | *(Scheduled to start in Week 1, Day 3)* | *None (Day 1)* |
-| **US1.5: Personal Recipe Tab** *(3 pts)* | • Task 5.1: Design personal recipe tab (3h)<br>• Task 5.2: Query endpoints for saved recipes (4h)<br>• Task 5.3: Saved recipes state management (3h)<br>• Task 5.4: Recipe detail view (3h)<br>• Task 5.5: Test viewing saved recipes (3h) | *(Scheduled to start in Week 2)* | *None (Day 1)* |
+| **US1.1: User Account Registration & Login** *(5 pts)* | • Task 1.4: Implement backend registration logic (5h)<br>• Task 1.5: Input validation & error messages (3h)<br>• Task 1.6: Connect frontend forms to API (5h) | • **Task 1.1:** Init Git repo & CI/CD [Maximo / Ulises, 4h]<br>• **Task 1.2:** Design registration UI [Benjamin, 3h]<br>• **Task 1.3:** Create user DB schema [Benjamin / John, 4h]<br>• **Task 1.7:** Test account creation [Ulises, 6h] | *None (Day 1)* |
+| **US1.2: Admin Account & RBAC** *(5 pts)* | • Task 2.1: Design admin interface (3h)<br>• Task 2.2: Admin DB schema & flags (3h)<br>• Task 2.3: RBAC middleware (4h)<br>• Task 2.4: Admin management API (5h)<br>• Task 2.5: Connect admin frontend (3h)<br>• Task 2.6: Security & role testing (5h) | *(Deferred / rolled over to Sprint 2 after US1.1 foundational auth completes)* | *None (Day 1)* |
+| **US1.3: User Profile Management** *(3 pts)* | • Task 3.2: Profile update backend endpoint (4h)<br>• Task 3.3: Connect profile form to DB (3h)<br>• Task 3.4: Profile input validation (2h)<br>• Task 3.5: Integration tests for profile (5h) | • **Task 3.1:** Design profile & personalization interface [John, 3h] | *None (Day 1)* |
+| **US1.4: Recipe Creation & Saving** *(5 pts)* | • Task 4.2: Recipe DB schema (4h)<br>• Task 4.3: Implement recipe form (5h)<br>• Task 4.4: Recipe saving backend service (5h)<br>• Task 4.5: Connect recipes to user accounts (4h)<br>• Task 4.6: Multi-recipe test suite (6h) | • **Task 4.1:** Design recipe authoring UI [Bryan, 3h] | *None (Day 1)* |
+| **US1.5: Personal Recipe Tab** *(3 pts)* | • Task 5.2: Query endpoints for saved recipes (4h)<br>• Task 5.3: Saved recipes state management (3h)<br>• Task 5.4: Recipe detail view (3h)<br>• Task 5.5: Test viewing saved recipes (3h) | • **Task 5.1:** Design personal "My Recipes" tab [Maximo, 3h] | *None (Day 1)* |
 
 ---
 
@@ -159,4 +161,4 @@ The team conducts three standups weekly to inspect progress and adapt the sprint
 - **Friday:** 10:30 AM – 11:30 AM (In-person, Engineering Lab / Hybrid)
 
 **Asynchronous Communication & Overflow:**  
-If urgent blockers arise between meetings, the team coordinates via the dedicated Discord/Slack channel. Any rescheduled meetings will be communicated to the TA at least 24 hours in advance.
+If urgent blockers arise between meetings, the team coordinates via the dedicated Discord `#daily-standup` channel. Immediate blockers are escalated directly to Scrum Master **Bryan Moreno**, and any rescheduled meetings are communicated to the TA at least 24 hours in advance.
