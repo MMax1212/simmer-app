@@ -80,15 +80,17 @@ export function Home() {
   return (
     <div className="flex flex-col gap-6">
       {/* Hero Banner */}
-      <section className="hero">
+      <section className="hero hero-editorial">
         {notice && <p role={destination?.noticeType === "success" ? "status" : "alert"}
           className={destination?.noticeType === "success" ? "success" : "error"}>{notice}</p>}
+        <span className="hero-eyebrow">Simmer Social Kitchen</span>
         <h1>{user ? `Welcome back, ${user.username}` : "Cook, share, and simmer together."}</h1>
         <p className="muted">Discover delicious recipes or share your culinary creations.</p>
         <div className="row">
           {user ? (
             <>
               <Link to="/recipes/new" className="button">Add a recipe</Link>
+              <Link to="/posts/new" className="button secondary">Share a dish</Link>
               <Link to="/recipes/my-recipes" className="button secondary">My Recipes</Link>
             </>
           ) : (
@@ -102,6 +104,13 @@ export function Home() {
 
       {/* Discovery loads independently so a failure cannot block the timeline. */}
       <TrendingCarousel />
+
+      {/* --- US4.4.5: Quick-Filter Preset Cards positioned upfront for instant mood browsing --- */}
+      <QuickFilterPresets
+        selectedPresetId={null}
+        onSelectPreset={handleSelectPreset}
+      />
+
       <RecommendedRecipes />
       <SuggestedCooksCarousel />
 
@@ -110,16 +119,16 @@ export function Home() {
         <div
           role="tablist"
           aria-label="Home Feed"
-          className="flex gap-6 border-b border-slate-200 mb-6"
+          className="inline-flex items-center gap-1.5 p-1.5 bg-stone-100/90 border border-[#efe2d4] rounded-full mb-6"
         >
           <button
             type="button"
             role="tab"
             aria-selected={feedMode === "following"}
-            className={`link-button pb-2.5 font-semibold text-base transition-colors ${
+            className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${
               feedMode === "following"
-                ? "border-b-2 border-rose-500 text-rose-600 font-bold"
-                : "text-slate-500 hover:text-slate-800"
+                ? "bg-gradient-to-r from-[#ff4d29] to-[#ff8a1f] text-white shadow-sm"
+                : "bg-transparent text-stone-600 hover:text-stone-900 hover:bg-white/70"
             }`}
             onClick={() => setFeedMode("following")}
           >
@@ -129,10 +138,10 @@ export function Home() {
             type="button"
             role="tab"
             aria-selected={feedMode === "global"}
-            className={`link-button pb-2.5 font-semibold text-base transition-colors ${
+            className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${
               feedMode === "global"
-                ? "border-b-2 border-rose-500 text-rose-600 font-bold"
-                : "text-slate-500 hover:text-slate-800"
+                ? "bg-gradient-to-r from-[#ff4d29] to-[#ff8a1f] text-white shadow-sm"
+                : "bg-transparent text-stone-600 hover:text-stone-900 hover:bg-white/70"
             }`}
             onClick={() => setFeedMode("global")}
           >
@@ -193,12 +202,6 @@ export function Home() {
           </div>
         )}
       </section>
-
-      {/* --- US4.4.5: Quick-Filter Preset Cards --- */}
-      <QuickFilterPresets
-        selectedPresetId={null}
-        onSelectPreset={handleSelectPreset}
-      />
     </div>
   );
 }

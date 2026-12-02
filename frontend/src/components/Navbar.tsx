@@ -1,4 +1,5 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Flame } from "lucide-react";
 import { useAuth } from "../context/auth";
 import { UserSearchInput } from "./UserSearchInput";
 
@@ -9,7 +10,12 @@ export function Navbar() {
   return (
     <header className="navbar">
       <div className="flex items-center gap-4">
-        <Link to="/" className="brand">Simmer</Link>
+        <Link to="/" className="brand">
+          <span className="brand-flame-badge" aria-hidden="true">
+            <Flame className="w-4 h-4" />
+          </span>
+          <span>Simmer</span>
+        </Link>
         <UserSearchInput currentUserId={user?.id} className="w-48 sm:w-64" />
       </div>
       <nav>
@@ -26,6 +32,8 @@ export function Navbar() {
             <NavLink to="/grocery">Grocery</NavLink>
             {/* US1.4: Recipe Creation Navigation */}
             <NavLink to="/recipes/new">New Recipe</NavLink>
+            {/* US3.1: Community Dish Post Creation Navigation */}
+            <NavLink to="/posts/new">New Post</NavLink>
             {/* US1.3: User Profile Navigation */}
             <NavLink to="/profile">Profile</NavLink>
             {/* US1.2: Admin Console Navigation */}

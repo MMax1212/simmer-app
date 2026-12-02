@@ -4,9 +4,27 @@ export const SESSION_EXPIRED = "simmer:session-expired";
 
 // --- US1.3: User Profile Management (Default Culinary Preference Tags) ---
 export const CULINARY_PREFS = [
-  "Italian", "Mexican", "Vegan", "Quick & Easy", "Baking",
-  "vegetarian", "vegan", "pescatarian", "gluten-free", "dairy-free",
-  "nut-free", "halal", "kosher", "low-carb",
+  "Italian",
+  "Mexican",
+  "Asian",
+  "Mediterranean",
+  "Indian",
+  "American",
+  "French",
+  "Vegan",
+  "Vegetarian",
+  "Pescatarian",
+  "Gluten-Free",
+  "Dairy-Free",
+  "Nut-Free",
+  "Low-Carb",
+  "Keto",
+  "Halal",
+  "Kosher",
+  "Quick & Easy",
+  "Baking",
+  "Comfort Food",
+  "Meal Prep",
 ];
 
 // --- US2.1: Recipe Categorization Standard Constants ---
@@ -60,6 +78,25 @@ export interface User {
   bio: string | null;
   avatar_url: string | null;
   culinary_preferences: string[];
+  created_at: string;
+}
+
+// --- US-1.2: Admin Dashboard Metrics & Audit Log Contracts ---
+export interface AdminStats {
+  total_users: number;
+  active_users: number;
+  deactivated_users: number;
+  admin_users: number;
+  total_recipes: number;
+  total_posts?: number;
+}
+
+export interface AdminAuditEntry {
+  id: number;
+  admin_id: number;
+  target_id: number;
+  before: Record<string, unknown>;
+  after: Record<string, unknown>;
   created_at: string;
 }
 
@@ -493,9 +530,22 @@ export const api = {
     request<CookingHistoryItem[]>("/api/v1/users/me/cooking-history"),
 
   // --- US1.2: Admin Account & RBAC Endpoints ---
-  adminListUsers: () => request<User[]>("/api/v1/admin/users"),
+  adminListUsers: (filters: { role?: string; is_active?: boolean } = {}) => {
+    const params = new URLSearchParams();
+    if (filters.role) params.set("role", filters.role);
+    if (filters.is_active !== undefined) params.set("is_active", String(filters.is_active));
+    const qs = params.toString();
+    return request<User[]>(`/api/v1/admin/users${qs ? `?${qs}` : ""}`);
+  },
   adminUpdateUser: (id: number, changes: { is_active?: boolean; role?: string }) =>
     request<User>("/api/v1/admin/users/" + id + "/status", { method: "PATCH", body: json(changes) }),
+  adminGetStats: () => request<AdminStats>("/api/v1/admin/stats"),
+  adminGetAuditLogs: (targetId?: number, limit = 25) => {
+    const params = new URLSearchParams();
+    if (targetId !== undefined) params.set("target_id", String(targetId));
+    params.set("limit", String(limit));
+    return request<AdminAuditEntry[]>(`/api/v1/admin/audit-logs?${params.toString()}`);
+  },
 
   // --- US3.3: Likes & Comments (Post Like Endpoint) ---
   togglePostLike: (postId: number) =>
