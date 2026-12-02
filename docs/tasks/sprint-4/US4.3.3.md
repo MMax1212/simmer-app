@@ -20,7 +20,7 @@ Serves US4.3 by showing the top five trending recipes above Home's existing time
 - Missing images use a text placeholder; failed images do not remove recipe text or navigation.
 - Loading, successful empty results, errors and Retry are independent from timeline requests. A retry can recover; stale responses after retry/unmount cannot restore obsolete state.
 - Server cold-start ordering is retained. Cold-start labels are US4.3.5, and recommendation cards are US4.3.4.
-- Integration interfaces are frontend/src/pages/Home.tsx, the trending carousel, frontend/src/services/api.ts, component/client tests under frontend/src/test and the existing browser integration suite. Browser verification covers a 390px mobile viewport, horizontal movement and detail navigation.
+- Integration interfaces are frontend/src/pages/Home.tsx, frontend/src/components/TrendingCarousel.tsx, frontend/src/components/DiscoveryRecipeCard.tsx, api.getTrendingRecipes in frontend/src/services/api.ts, frontend/src/test/TrendingCarousel.test.tsx and the existing browser integration suite. Browser verification covers a 390px mobile viewport, horizontal movement and detail navigation.
 
 ## Requirements
 
@@ -31,8 +31,8 @@ Serves US4.3 by showing the top five trending recipes above Home's existing time
 
 ## Acceptance criteria
 
-1. A successful public request displays five cards in server order above Home's timeline; request headers omit stored authentication (component ordering, Home placement and API-client cases).
-2. Recipe text and detail links remain usable when a photo is absent or fails (missing-photo component coverage and browser detail navigation).
+1. A successful public request uses limit=5 and displays the returned cards in server order above Home's timeline; request headers omit stored authentication (component ordering, Home placement and API-client cases).
+2. A card with no image URL shows No photo yet while retaining its recipe detail link (requests five cards and preserves server order with recipe detail links).
 3. Pending requests show loading; a successful empty response shows an empty state (loading/empty component cases).
 4. A failed request shows an error and Retry; a successful retry displays cards without disrupting the feed (error/retry and existing Home/feed cases).
 5. Previous/Next controls scroll in the requested direction, and a keyboard-focused list supports native interaction (component scroll-control cases).
@@ -41,3 +41,7 @@ Serves US4.3 by showing the top five trending recipes above Home's existing time
 ### Recorded verification
 
 PR #99 is the original implementation evidence. Tests were added before the component and failed because it was absent, then passed after implementation. Historical checks after integrating main: 98 frontend tests, production build and three browser cases passed, including mobile carousel layout/navigation. These are historical results. This correction restores the missing estimate and required sections without changing UI, tests or history.
+
+### Later image-layout fix
+
+PR #122 later added a stable image-error placeholder to discovery and Explore cards. That follow-up is separate from the missing-photo behavior and tests in original PR #99; it is not claimed as original task grading evidence.
