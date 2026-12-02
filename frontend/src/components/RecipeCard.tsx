@@ -13,6 +13,7 @@ export interface RecipeCardProps {
 export function RecipeCard({ recipe, className }: RecipeCardProps) {
   const navigate = useNavigate();
   const [showGroceryModal, setShowGroceryModal] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   return (
     <>
@@ -21,11 +22,12 @@ export function RecipeCard({ recipe, className }: RecipeCardProps) {
           to={`/recipes/${recipe.id}`}
           className="recipe-card block"
         >
-          {recipe.image_url ? (
+          {recipe.image_url && !imgError ? (
             <div className="overflow-hidden rounded-[10px] w-full h-[150px]">
               <img
                 src={recipe.image_url}
                 alt={recipe.title}
+                onError={() => setImgError(true)}
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
             </div>
