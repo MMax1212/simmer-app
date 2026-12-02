@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DiscoveryRecipeCard } from "../components/DiscoveryRecipeCard";
 import { FeedCard } from "../components/FeedCard";
 import { Navbar } from "../components/Navbar";
 import { QuickFilterPresets } from "../components/QuickFilterPresets";
@@ -50,6 +51,32 @@ describe("Slice 1 TDD specs: Warm Culinary Theme, Navigation, Calm Alerts & Soci
 
     const heroPostLink = await screen.findByRole("link", { name: "Share a dish" });
     expect(heroPostLink).toHaveAttribute("href", "/posts/new");
+    expect(heroPostLink.closest("section")?.className).toContain("hero-editorial");
+  });
+
+  it("renders DiscoveryRecipeCard with styled placeholder and clear culinary metadata", () => {
+    render(
+      <MemoryRouter>
+        <DiscoveryRecipeCard
+          recipe={{
+            id: 7,
+            title: "Spicy Rigatoni",
+            image_url: null,
+            cuisine: "Italian",
+            difficulty: "medium",
+            cook_time_mins: 30,
+            author_username: "nonna",
+            trending_score: 5,
+            likes_count: 12,
+            completed_count: 4,
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("No photo yet")).toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveClass("trending-card");
+    expect(screen.getByText(/12 likes/)).toBeInTheDocument();
   });
 
   it("styles QuickFilterPresets clear button neutrally instead of error red", () => {

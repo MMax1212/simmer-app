@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, Utensils } from "lucide-react";
 import type { RecipeSummary } from "../services/api";
 import { RecipeBadges } from "./RecipeBadges";
 import { AddToGroceryModal } from "./AddToGroceryModal";
@@ -21,23 +21,30 @@ export function RecipeCard({ recipe, className }: RecipeCardProps) {
           to={`/recipes/${recipe.id}`}
           className="recipe-card block"
         >
-          {recipe.image_url && (
+          {recipe.image_url ? (
             <img
               src={recipe.image_url}
               alt={recipe.title}
               style={{
                 width: "100%",
-                height: "140px",
+                height: "150px",
                 objectFit: "cover",
-                borderRadius: "var(--radius)",
+                borderRadius: "10px",
               }}
             />
+          ) : (
+            <div
+              className="w-full h-[150px] rounded-[10px] flex flex-col items-center justify-center gap-1 text-orange-800/75"
+              style={{ background: "linear-gradient(135deg, #f7ede0 0%, #fde8d7 100%)" }}
+            >
+              <Utensils className="w-6 h-6" aria-hidden="true" />
+            </div>
           )}
-          <h3>{recipe.title}</h3>
+          <h3 className="font-bold text-stone-900 mt-1">{recipe.title}</h3>
           {recipe.cuisine && <span className="small muted">Cuisine: {recipe.cuisine}</span>}
           {/* Navigate to the author's public profile without triggering the outer recipe card Link. */}
           <p
-            className="small muted hover:text-rose-600 transition-colors cursor-pointer"
+            className="small muted hover:text-orange-700 transition-colors cursor-pointer"
             title={`View @${recipe.author_username}'s profile`}
             onClick={(e) => {
               e.preventDefault();

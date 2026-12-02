@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
+import { Clock, Flame, Heart, Utensils } from "lucide-react";
 import type { TrendingRecipe } from "../services/api";
 
 /** Shared public fields keep trending and personalized cards consistent. */
@@ -13,10 +14,15 @@ export function DiscoveryRecipeCard({ recipe }: { recipe: TrendingRecipe }) {
             // Hide unavailable photos without hiding the recipe's readable title.
             event.currentTarget.hidden = true;
           }} />
-      ) : <span className="trending-placeholder">No photo yet</span>}
-      <h3>{recipe.title}</h3>
+      ) : (
+        <span className="trending-placeholder">
+          <Utensils className="w-5 h-5 text-orange-600/80" aria-hidden="true" />
+          <span>No photo yet</span>
+        </span>
+      )}
+      <h3 className="font-bold text-stone-900 leading-snug">{recipe.title}</h3>
       <p
-        className="small muted hover:text-rose-600 transition-colors cursor-pointer"
+        className="small muted hover:text-orange-700 transition-colors cursor-pointer inline-flex items-center gap-1"
         title={`View @${recipe.author_username}'s profile`}
         onClick={(e) => {
           e.preventDefault();
@@ -24,11 +30,32 @@ export function DiscoveryRecipeCard({ recipe }: { recipe: TrendingRecipe }) {
           navigate(`/users/${encodeURIComponent(recipe.author_username)}`);
         }}
       >
-        By {recipe.author_username} · {recipe.cook_time_mins}
-        {" min cook"}</p>
-      <p className="small">{recipe.cuisine ? `${recipe.cuisine} · ` : ""}
-        {recipe.difficulty}</p>
-      <p className="small">{recipe.likes_count} likes · {recipe.completed_count} cooked</p>
+        <span>By {recipe.author_username}</span>
+        <span>·</span>
+        <Clock className="w-3 h-3 inline text-amber-600" aria-hidden="true" />
+        <span>{recipe.cook_time_mins} min cook</span>
+      </p>
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        {recipe.cuisine && (
+          <span className="px-2 py-0.5 rounded-full bg-orange-50 text-orange-800 border border-orange-200/70 font-medium">
+            {recipe.cuisine}
+          </span>
+        )}
+        <span className="px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 font-medium capitalize">
+          {recipe.difficulty}
+        </span>
+      </div>
+      <p className="small text-stone-600 inline-flex items-center gap-2 mt-auto pt-1">
+        <span className="inline-flex items-center gap-1">
+          <Heart className="w-3.5 h-3.5 text-orange-500" aria-hidden="true" />
+          {recipe.likes_count} likes
+        </span>
+        <span>·</span>
+        <span className="inline-flex items-center gap-1">
+          <Flame className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
+          {recipe.completed_count} cooked
+        </span>
+      </p>
     </Link>
   );
 }

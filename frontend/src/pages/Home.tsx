@@ -80,7 +80,7 @@ export function Home() {
   return (
     <div className="flex flex-col gap-6">
       {/* Hero Banner */}
-      <section className="hero">
+      <section className="hero hero-editorial">
         {notice && <p role={destination?.noticeType === "success" ? "status" : "alert"}
           className={destination?.noticeType === "success" ? "success" : "error"}>{notice}</p>}
         <h1>{user ? `Welcome back, ${user.username}` : "Cook, share, and simmer together."}</h1>
