@@ -1,13 +1,14 @@
-# Sprint 3 Plan — CMPS 115 Software Methodology
+# Sprint 3 Plan — CSE 115A / CMPS 115 Software Methodology
 
+**GitHub Repo:** https://github.com/MMax1212/simmer-app  
 **Document Name:** Sprint 3 Plan  
 **Product Name:** Simmer  
 **Team Name:** Team Simmer (Maximo Mora, Bryan Moreno, Ulises Diaz, John Weaver, Benjamin Ong)  
 **Sprint Period:** November 9, 2026 – November 22, 2026  
 **Sprint Completion Date:** November 22, 2026  
-**Revision:** 1.0  
-**Revision Date:** November 5, 2026  
-**Reference Document:** [Release_Plan_v1.1.md](./Release_Plan_v1.1.md)
+**Revision:** 1.1  
+**Revision Date:** December 1, 2026  
+**Reference Document:** [Release_Plan_v1.1.md](../Release_Plan_v1.1.md)
 
 ---
 
@@ -38,7 +39,7 @@ flowchart TD
 
 ### Detailed Dependency Breakdown:
 1. **US3.1 (Publish Posts) is Foundational:**
-   - *Technical Reason:* All social features (editing, deleting, liking, commenting, bookmarking, and following feed delivery) operate on post entities. The database schema, Pydantic DTOs, and basic post card UI created in **US3.1** establish the target foreign keys (`posts.id`) for all subsequent stories. John Weaver and Maximo Mora will deploy the baseline schema and creation endpoints on Day 1.
+   - *Technical Reason:* All social features (editing, deleting, liking, commenting, bookmarking, and following feed delivery) operate on post entities. The database schema (`posts`), Pydantic DTOs, and creation endpoints created in **US3.1** establish the target foreign keys (`posts.id`) for all subsequent stories. John Weaver deploys the baseline schema and post endpoints on Day 1.
 2. **US3.2 (Edit/Delete Posts) depends on US3.1 (Publish Posts):**
    - *Technical Reason:* Lifecycle updates and cascade deletions cannot be tested or verified until authoring and persistence models exist.
 3. **US3.3 (Likes & Comments) depends on US3.1 (Publish Posts):**
@@ -140,11 +141,11 @@ flowchart TD
 
 | Team Member | Role(s) | Primary Sprint Responsibilities |
 | :--- | :--- | :--- |
-| **Maximo Mora** | Product Owner (PO), Full-Stack Developer | Feature Lead for US3.3 (Likes & Comments micro-interactions), social feed integration, and acceptance testing against Release Goal 4. |
-| **Ulises Diaz** | Scrum Master, Full-Stack Developer | Sprint ceremonies, daily standup facilitation, team blocker escalation, and social UI component development. |
-| **Bryan Moreno** | Full-Stack Developer | Social feed timeline queries (fan-out-on-read delivery), follow relationships endpoints, and performance profiling. |
-| **John Weaver** | Full-Stack Developer | Database migrations and relational models for `posts`, `post_likes`, `post_comments`, `saved_posts`, and `user_follows`. |
-| **Benjamin Ong** | Full-Stack Developer | Lead researcher on SPK-3.1 Grocery Spike, test automation for social interactions, and XSS sanitization audit. |
+| **Maximo Mora** | Product Owner (PO), Full-Stack Developer | Feature Lead for **US3.3 (Likes & Comments: `post_likes`/`post_comments` schema & migration `0007`, like toggle & comment CRUD endpoints, Heart `LikeButton`, slide-out `CommentDrawer` & tests)**, Code Standards / `API_README.md`, and acceptance verification. |
+| **Ulises Diaz** | Scrum Master, Full-Stack Developer | Sprint 3 ceremonies, daily standup facilitation, blocker escalation, and Feature Lead for **US3.2 (Edit & Delete Posts: author-only `PUT`/`DELETE` endpoints, `PostActions` menu/delete confirmation, `PostEditModal`, and lifecycle tests)**. |
+| **Bryan Moreno** | Full-Stack Developer | Feature Lead for **US3.5 (Follow Users & Following Feed: `user_follows` schema & migration `0009`, follow/unfollow endpoints, fan-out-on-read `/api/v1/feed`, `FollowButton`, tabbed Following/Global `Home` feed & tests)**. |
+| **John Weaver** | Full-Stack Developer | Feature Lead for **US3.1 (Publish Food Posts: `posts` relational model & migration `0005`, post creation/retrieval endpoints, required media constraints, and post tests)**. |
+| **Benjamin Ong** | Full-Stack Developer | Feature Lead for **US3.4 (Bookmark / Save Posts: `saved_posts` schema & migration `0008`, bookmark toggle & saved-posts endpoints, `BookmarkButton`, Profile Saved Posts tab & tests)**, **SPK-3.1 (Grocery Algorithm Spike)**, and PR integration/CI alignment. |
 
 ---
 
@@ -154,11 +155,11 @@ Every team member has been assigned their starting item and initial task for Day
 
 | Team Member | Initial Story / Item | Initial Task Assignment | Estimated Hours |
 | :--- | :--- | :--- | :---: |
-| **John Weaver** | **US3.1** (Publish Posts) | **Task 3.1.1:** Design and execute database schema migration for `posts` table | 4 hrs |
-| **Ulises Diaz** | **US3.1** (Publish Posts) | **Task 3.1.3:** Build modal/form UI for authoring a post with photo URL preview | 5 hrs |
-| **Maximo Mora** | **US3.3** (Likes & Comments) | **Task 3.3.4:** Implement interactive Heart like button with animated counter in React | 3 hrs |
-| **Bryan Moreno** | **US3.5** (Follow Users) | **Task 3.5.1:** Create `user_follows` database join table and schema indexes | 3 hrs |
-| **Benjamin Ong** | **SPK-3.1** (Grocery Spike) | **Task 3.6.1:** Research and prototype ingredient name stemming/normalization algorithms | 4 hrs |
+| **John Weaver** | **US3.1** (Publish Posts) | **Task 3.1.1:** Design and execute database schema migration (`0005`) for `posts` table | 4 hrs |
+| **Ulises Diaz** | **US3.2** (Edit & Delete Posts) | **Task 3.2.1:** Implement backend author-only update & deletion endpoints (`PUT`/`DELETE`) | 3 hrs |
+| **Maximo Mora** | **US3.3** (Likes & Comments) | **Task 3.3.4:** Implement interactive Heart `LikeButton` with optimistic UI counter | 3 hrs |
+| **Benjamin Ong** | **US3.4** (Bookmark Posts) | **Task 3.4.1:** Design `saved_posts` database join table and bookmark test suite | 3 hrs |
+| **Bryan Moreno** | **US3.5** (Follow Users & Feed) | **Task 3.5.1:** Create `user_follows` database join table and schema indexes | 3 hrs |
 
 ---
 
@@ -193,12 +194,12 @@ Hours
 
 | User Story / Item | Tasks Not Started | Tasks in Progress | Tasks Completed |
 | :--- | :--- | :--- | :---: |
-| **US3.1: Publish Food Posts** *(5 pts)* | • Task 3.1.2: Post creation & detail API endpoints (4h)<br>• Task 3.1.4: Feed post card UI component (4h)<br>• Task 3.1.5: Automated test suite for post authoring (5h) | • **Task 3.1.1:** Post schema DB migration [John, 4h]<br>• **Task 3.1.3:** Post creation modal UI [Ulises, 5h] | *None (Day 1)* |
-| **US3.2: Edit & Delete Posts** *(3 pts)* | • Task 3.2.1: Post update & delete API endpoints (3h)<br>• Task 3.2.2: Post action dropdown menu in React (3h)<br>• Task 3.2.3: Post editing modal (3h)<br>• Task 3.2.4: Post lifecycle automated tests (4h) | *(Scheduled to start in Week 1, Day 3 after US3.1 post baseline)* | *None (Day 1)* |
+| **US3.1: Publish Food Posts** *(5 pts)* | • Task 3.1.2: Post creation & detail API endpoints (4h)<br>• Task 3.1.3: Post creation modal UI (5h)<br>• Task 3.1.4: Feed post card UI component (4h)<br>• Task 3.1.5: Automated test suite for post authoring (5h) | • **Task 3.1.1:** Post schema DB migration [John, 4h] | *None (Day 1)* |
+| **US3.2: Edit & Delete Posts** *(3 pts)* | • Task 3.2.2: Post action dropdown menu in React (3h)<br>• Task 3.2.3: Post editing modal (3h)<br>• Task 3.2.4: Post lifecycle automated tests (4h) | • **Task 3.2.1:** Post update & delete API endpoints [Ulises, 3h] | *None (Day 1)* |
 | **US3.3: Likes & Comments** *(5 pts)* | • Task 3.3.1: Likes & comments DB schema (4h)<br>• Task 3.3.2: Toggle likes API endpoints (3h)<br>• Task 3.3.3: Post comments CRUD API (4h)<br>• Task 3.3.5: Comment thread drawer in React (5h)<br>• Task 3.3.6: Likes & comments automated test suite (5h) | • **Task 3.3.4:** Heart like button & optimistic UI [Maximo, 3h] | *None (Day 1)* |
-| **US3.4: Bookmark / Save Posts** *(3 pts)* | • Task 3.4.1: `saved_posts` DB table & indexes (3h)<br>• Task 3.4.2: Bookmark API endpoints (3h)<br>• Task 3.4.3: Bookmark icon button in React (3h)<br>• Task 3.4.4: Profile saved posts tab UI (4h)<br>• Task 3.4.5: Bookmark test suite (3h) | *(Scheduled to start in Week 2 after US3.1 feed delivery)* | *None (Day 1)* |
+| **US3.4: Bookmark / Save Posts** *(3 pts)* | • Task 3.4.2: Bookmark API endpoints (3h)<br>• Task 3.4.3: Bookmark icon button in React (3h)<br>• Task 3.4.4: Profile saved posts tab UI (4h)<br>• Task 3.4.5: Bookmark test suite (3h) | • **Task 3.4.1:** `saved_posts` DB table & indexes [Benjamin, 3h] | *None (Day 1)* |
 | **US3.5: Follow Users & Following Feed** *(3 pts)* | • Task 3.5.2: Follow/unfollow API endpoints (3h)<br>• Task 3.5.3: Following timeline feed query endpoint (4h)<br>• Task 3.5.4: Follow/unfollow button on profiles (3h)<br>• Task 3.5.5: Feed tab switcher UI (4h)<br>• Task 3.5.6: Follow relationships test suite (4h) | • **Task 3.5.1:** `user_follows` DB table & indexes [Bryan, 3h] | *None (Day 1)* |
-| **SPK-3.1: Grocery Algorithm Spike** *(2 pts)* | • Task 3.6.2: Prototype fractional arithmetic library & documentation (4h) | • **Task 3.6.1:** Research ingredient normalization algorithms [Benjamin, 4h] | *None (Day 1)* |
+| **SPK-3.1: Grocery Algorithm Spike** *(2 pts)* | • Task 3.6.1: Research ingredient normalization algorithms (4h)<br>• Task 3.6.2: Prototype fractional arithmetic library & documentation (4h) | *(Scheduled for Week 2 [Benjamin])* | *None (Day 1)* |
 
 ---
 
@@ -210,4 +211,4 @@ The team meets three times per week during the 2-week sprint cycle:
 - **Wednesday:** 10:30 AM – 11:30 AM (In-person, Engineering Lab) — **Official TA / Tutor Lab Check-in Meeting**
 - **Friday:** 10:30 AM – 11:30 AM (In-person, Engineering Lab / Hybrid)
 
-Standup updates and daily progress notes are logged in the team Discord `#daily-standup` channel. Immediate blockers are escalated directly to Scrum Master Ulises Diaz.
+Standup updates and daily progress notes are logged in the team Discord `#daily-standup` channel. Immediate blockers are escalated directly to Scrum Master **Ulises Diaz**, and any schedule revisions are reported to the TA at least 24 hours in advance.

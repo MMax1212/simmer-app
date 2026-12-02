@@ -1,13 +1,14 @@
-# Sprint 4 Plan — CMPS 115 Software Methodology
+# Sprint 4 Plan — CSE 115A / CMPS 115 Software Methodology
 
+**GitHub Repo:** https://github.com/MMax1212/simmer-app  
 **Document Name:** Sprint 4 Plan  
 **Product Name:** Simmer  
 **Team Name:** Team Simmer (Maximo Mora, Bryan Moreno, Ulises Diaz, John Weaver, Benjamin Ong)  
 **Sprint Period:** November 23, 2026 – December 6, 2026 *(Release verification through December 11, 2026)*  
 **Sprint Completion Date:** December 11, 2026  
-**Revision:** 1.0  
-**Revision Date:** November 18, 2026  
-**Reference Document:** [Release_Plan_v1.1.md](./Release_Plan_v1.1.md)
+**Revision:** 1.1  
+**Revision Date:** December 1, 2026  
+**Reference Document:** [Release_Plan_v1.1.md](../Release_Plan_v1.1.md)
 
 ---
 
@@ -137,11 +138,11 @@ flowchart TD
 
 | Team Member | Role(s) | Primary Sprint Responsibilities |
 | :--- | :--- | :--- |
-| **Maximo Mora** | Product Owner (PO), Full-Stack Developer | Feature Lead for US4.4 (Dietary & Occasion Filtering), end-to-end integration, MVP release validation, and acceptance sign-off. |
-| **John Weaver** | Scrum Master, Full-Stack Developer | Sprint 4 facilitation, daily standups, blocker escalation, CI/CD pipeline coordination, and release milestone tracking. |
-| **Bryan Moreno** | Full-Stack Developer | Feature Lead for US4.1 (Friend Search & Discovery), user search backend queries, and quick-follow UI components. |
-| **Benjamin Ong** | Full-Stack Developer | Feature Lead for US4.2 (Grocery Checklist Generator), unit normalization math service, and checklist UI components. |
-| **Ulises Diaz** | Full-Stack Developer | Feature Lead for US4.3 (Trending & Recommendation Feed), ranking algorithm queries, and discovery carousel UI. |
+| **Maximo Mora** | Product Owner (PO), Full-Stack Developer | Feature Lead for **US4.4 (Dietary & Occasion Filtering: curated dietary/occasion tag seeds `0010`, multi-facet search queries, `DietaryFilterDrawer`, `RecipeBadges`, `QuickFilterPresets` & combination tests)**, post-sprint **Recipe Comments (`0012`) & Public Chef Profiles (`UserProfilePage`)**, and MVP release sign-off. |
+| **John Weaver** | Scrum Master, Full-Stack Developer | Sprint 4 facilitation, daily standups, blocker escalation, **INF-4.1 (Production Staging: Dockerfiles, `nginx.conf`, `docker-compose.staging.yml`, PostgreSQL pooling/SSL config & `/api/health/db`)**, and **DB-backed Media Uploads (`ImageUploadField`)**. |
+| **Bryan Moreno** | Full-Stack Developer | Feature Lead for **US4.1 (Friend Search & Network: `/users/search` & `/suggested` endpoints, `UserSearchInput`, `FindFriends` directory, `SuggestedCooksCarousel`, and search/network sync tests)**. |
+| **Benjamin Ong** | Full-Stack Developer | Feature Lead for **US4.2 (Grocery Checklist Generator: ingredient stemming & unit math `grocery.py`, `grocery_lists`/`grocery_items` migration `0011`, grocery APIs, `AddToGroceryModal`, `GroceryPage`, tests)**, custom hashtag/filter polish, and SQLite concurrency tuning. |
+| **Ulises Diaz** | Full-Stack Developer | Feature Lead for **US4.3 (Trending & Discovery Feed: time-decay ranking `trending.py`, personalized `recommendations.py`, `/recipes/trending` & `/recommended` APIs, `TrendingCarousel`, `RecommendedRecipes`, cold-start E2E specs)**, and **Profile Post Creation (`PostCreate`)**. |
 
 ---
 
@@ -206,4 +207,4 @@ The team meets three times per week during the 2-week sprint cycle:
 - **Wednesday:** 10:30 AM – 11:30 AM (In-person, Engineering Lab) — **Official TA / Tutor Lab Check-in Meeting**
 - **Friday:** 10:30 AM – 11:30 AM (In-person, Engineering Lab / Hybrid) — *Weekly progress review & code sync*
 
-Standup updates and daily progress notes are logged in the team Discord `#daily-standup` channel. Immediate blockers are escalated directly to Scrum Master **John Weaver**.
+Standup updates and daily progress notes are logged in the team Discord `#daily-standup` channel. Immediate blockers are escalated directly to Scrum Master **John Weaver**, and any schedule revisions are reported to the TA at least 24 hours in advance.
