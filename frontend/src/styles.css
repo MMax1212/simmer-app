@@ -164,8 +164,11 @@ th, td { text-align: left; padding: 0.55rem; border-bottom: 1px solid var(--bord
 
 }
 
-.ingredient-check { display: flex; align-items: center; gap: 0.5rem; }
-.ingredient-check input { width: auto; }
+.ingredient-check { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.65rem; text-align: left; font-weight: 500; }
+.ingredient-check input { width: auto; flex-shrink: 0; accent-color: var(--accent); }
+
+.modal-backdrop { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 1rem; background: rgb(0 0 0 / 45%); }
+.modal-content { width: min(100%, 30rem); max-height: calc(100dvh - 2rem); overflow-y: auto; }
 
 /* US3.2.2: Dropdown anchors to its card; confirmation stays usable on small screens. */
 .post-actions { position: relative; }

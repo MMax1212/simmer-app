@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { BookOpen } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { BookOpen, CheckCircle2 } from "lucide-react";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { api, errorText, type Recipe } from "../services/api";
 
@@ -8,6 +8,7 @@ const PAGE_SIZE = 20;
 
 // --- US1.5: Personal Recipe Tab (Personal Recipe Library Dashboard) ---
 export function MyRecipes() {
+  const notice = (useLocation().state as { notice?: string } | null)?.notice;
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
   const [offset, setOffset] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +27,15 @@ export function MyRecipes() {
   if (!recipes) return <p className="muted">Loading…</p>;
 
   return <section>
+    {notice && (
+      <div
+        role="status"
+        className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800"
+      >
+        <CheckCircle2 className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+        <span>{notice}</span>
+      </div>
+    )}
     <div className="row space-between"><h1>My Recipes</h1><Link to="/recipes/new" className="button">+ New recipe</Link></div>
     {recipes.length === 0 ? (
       <div className="flex flex-col items-center gap-4 py-10">
