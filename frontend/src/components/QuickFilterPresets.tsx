@@ -8,6 +8,7 @@ export interface QuickFilterPreset {
   description: string;
   icon: ElementType;
   iconBgClass: string;
+  cardTintClass: string;
   filters: Partial<SearchFilters>;
 }
 
@@ -18,6 +19,7 @@ export const QUICK_FILTER_PRESETS: QuickFilterPreset[] = [
     description: "Fast meals ready in half an hour",
     icon: Clock,
     iconBgClass: "bg-orange-500 text-white",
+    cardTintClass: "bg-gradient-to-br from-orange-50/90 to-white border-orange-200/80 hover:border-orange-300",
     filters: { max_time: 30 },
   },
   {
@@ -26,6 +28,7 @@ export const QUICK_FILTER_PRESETS: QuickFilterPreset[] = [
     description: "Delicious vegetarian & vegan dishes",
     icon: Sparkles,
     iconBgClass: "bg-emerald-600 text-white",
+    cardTintClass: "bg-gradient-to-br from-emerald-50/90 to-white border-emerald-200/80 hover:border-emerald-300",
     filters: { dietary: "vegan,vegetarian" },
   },
   {
@@ -34,6 +37,7 @@ export const QUICK_FILTER_PRESETS: QuickFilterPreset[] = [
     description: "Special meals made to impress",
     icon: Heart,
     iconBgClass: "bg-rose-500 text-white",
+    cardTintClass: "bg-gradient-to-br from-rose-50/90 to-white border-rose-200/80 hover:border-rose-300",
     filters: { occasion: "date-night" },
   },
   {
@@ -42,6 +46,7 @@ export const QUICK_FILTER_PRESETS: QuickFilterPreset[] = [
     description: "Cook once, eat all week",
     icon: Calendar,
     iconBgClass: "bg-indigo-600 text-white",
+    cardTintClass: "bg-gradient-to-br from-indigo-50/90 to-white border-indigo-200/80 hover:border-indigo-300",
     filters: { occasion: "meal-prep" },
   },
   {
@@ -50,6 +55,7 @@ export const QUICK_FILTER_PRESETS: QuickFilterPreset[] = [
     description: "Warm, hearty, and satisfying",
     icon: Flame,
     iconBgClass: "bg-amber-500 text-white",
+    cardTintClass: "bg-gradient-to-br from-amber-50/90 to-white border-amber-200/80 hover:border-amber-300",
     filters: { occasion: "comfort-food" },
   },
   {
@@ -58,6 +64,7 @@ export const QUICK_FILTER_PRESETS: QuickFilterPreset[] = [
     description: "High protein, low carbohydrate",
     icon: Utensils,
     iconBgClass: "bg-teal-600 text-white",
+    cardTintClass: "bg-gradient-to-br from-teal-50/90 to-white border-teal-200/80 hover:border-teal-300",
     filters: { dietary: "keto,low-carb" },
   },
 ];
@@ -106,7 +113,7 @@ export function QuickFilterPresets({
             <button
               key={preset.id}
               type="button"
-              className={`quick-preset-card ${isActive ? "active" : ""}`}
+              className={`quick-preset-card ${preset.cardTintClass} ${isActive ? "active" : ""}`.trim()}
               aria-pressed={isActive}
               onClick={() => onSelectPreset(isActive ? null : preset)}
             >

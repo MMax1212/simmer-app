@@ -104,6 +104,13 @@ export function Home() {
 
       {/* Discovery loads independently so a failure cannot block the timeline. */}
       <TrendingCarousel />
+
+      {/* --- US4.4.5: Quick-Filter Preset Cards positioned upfront for instant mood browsing --- */}
+      <QuickFilterPresets
+        selectedPresetId={null}
+        onSelectPreset={handleSelectPreset}
+      />
+
       <RecommendedRecipes />
       <SuggestedCooksCarousel />
 
@@ -195,12 +202,6 @@ export function Home() {
           </div>
         )}
       </section>
-
-      {/* --- US4.4.5: Quick-Filter Preset Cards --- */}
-      <QuickFilterPresets
-        selectedPresetId={null}
-        onSelectPreset={handleSelectPreset}
-      />
     </div>
   );
 }

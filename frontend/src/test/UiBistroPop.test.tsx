@@ -107,6 +107,11 @@ describe("Bistro Pop UI Upgrade TDD specs", () => {
 
     const tablist = await screen.findByRole("tablist", { name: "Home Feed" });
     expect(tablist.className).toContain("rounded-full");
+
+    const curatedHeading = screen.getByRole("heading", { name: "Explore Curated Collections" });
+    expect(
+      curatedHeading.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("gives QuickFilterPresets distinct category colors and adds rank badges on TrendingCarousel", async () => {
@@ -153,6 +158,9 @@ describe("Bistro Pop UI Upgrade TDD specs", () => {
     const plantBtn = screen.getByRole("button", { name: /Plant-Based/i });
     const dateBtn = screen.getByRole("button", { name: /Date Night Dinner/i });
     const prepBtn = screen.getByRole("button", { name: /Meal Prep/i });
+    expect(plantBtn.className).toContain("emerald");
+    expect(dateBtn.className).toContain("rose");
+    expect(prepBtn.className).toContain("indigo");
     expect(plantBtn.innerHTML).toContain("emerald");
     expect(dateBtn.innerHTML).toContain("rose");
     expect(prepBtn.innerHTML).toContain("indigo");
