@@ -14,13 +14,13 @@ Serves US4.3 by adding Recommended for You between trending and the Home timelin
 
 ## Specs
 
-- Signed-in Home users receive five cards from GET /api/v1/recipes/recommended through frontend/src/services/api.ts with the current bearer session. Preserve the server's relevance/fallback ordering and link cards to recipe detail.
+- Signed-in Home users request up to five cards from GET /api/v1/recipes/recommended through frontend/src/services/api.ts with the current bearer session. Preserve the server's relevance/fallback ordering and link cards to recipe detail.
 - Reuse DiscoveryRecipeCard so trending and recommended cards expose consistent public recipe fields and image behavior.
 - Show independent loading, successful empty, error and Retry states without blocking trending or the timeline.
 - While authentication is absent or unresolved, hide the section and do not make private requests.
 - Key state to the authenticated account and saved culinary preferences. Account changes or preference edits remove obsolete cards synchronously; ignore late requests after account changes, unmount or retry.
 - Retain server empty-preference fallback without describing fallback cards as preference matches. US4.3.5 supplies dedicated badges and guidance.
-- Interfaces: frontend/src/pages/Home.tsx, DiscoveryRecipeCard, the recommendation section, frontend/src/services/api.ts, component/client tests under frontend/src/test and the real-API browser recommendation/logout journey.
+- Interfaces: frontend/src/pages/Home.tsx, frontend/src/components/RecommendedRecipes.tsx, frontend/src/components/DiscoveryRecipeCard.tsx, api.getRecommendedRecipes in frontend/src/services/api.ts, frontend/src/test/RecommendedRecipes.test.tsx and the real-API browser recommendation/logout journey.
 
 ## Requirements
 
@@ -31,7 +31,7 @@ Serves US4.3 by adding Recommended for You between trending and the Home timelin
 
 ## Acceptance criteria
 
-1. A signed-in user sees five recommendation cards between trending and the timeline, in server order and with working detail links (render/order/Home-placement component coverage).
+1. A signed-in user requests limit=5 and sees the returned recommendation cards between trending and the timeline, in server order and with working detail links (render/order/Home-placement component coverage).
 2. The real API client sends the current bearer credentials to the recommended endpoint (authenticated API-client case).
 3. Visitors and unresolved sessions see no private section and initiate no recommendation request (authentication visibility cases).
 4. Loading, empty results, server failure and a successful Retry are displayed independently from public trending and feed state (state/retry component cases).
