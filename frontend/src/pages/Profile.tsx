@@ -223,8 +223,9 @@ export function Profile() {
 	<div className="recipe-grid" style={{ marginTop: "1rem" }}>
 	{savedPosts.map((post) => {
           const recipePath = post.recipe_id ? `/recipes/${post.recipe_id}` : null;
+          const itemKey = `${post.is_recipe_bookmark ? "recipe" : "post"}-${post.id}`;
           return (
-		<article key={post.id} className="card" style={{ padding: "0.75rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+		<article key={itemKey} className="card" style={{ padding: "0.75rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
             {post.image_url && (
               recipePath ? (
                 <Link to={recipePath} style={{ display: "block" }}>
@@ -257,11 +258,17 @@ export function Profile() {
                 </p>
               )}
               <BookmarkButton
-                postId={post.id}
+                postId={!post.is_recipe_bookmark ? post.id : undefined}
+                recipeId={post.is_recipe_bookmark ? post.recipe_id : undefined}
                 initialBookmarked={true}
                 onToggle={(_: number, isSaved: boolean) => {
                   if (!isSaved) {
-                    setSavedPosts((prev) => prev.filter((p) => p.id !== post.id));
+                    setSavedPosts((prev) =>
+                      prev.filter(
+                        (p) =>
+                          !(p.id === post.id && Boolean(p.is_recipe_bookmark) === Boolean(post.is_recipe_bookmark))
+                      )
+                    );
                   }
                 }}
               />

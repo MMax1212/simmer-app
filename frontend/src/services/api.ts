@@ -395,11 +395,21 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
-// --- US3.4: Bookmark / Save Post API Client Functions ---
+// --- US3.4: Bookmark / Save Post & Recipe API Client Functions ---
 export async function togglePostBookmark(postId: number): Promise<{ bookmarked: boolean; bookmark: boolean }> {
   return request(`/api/v1/posts/${postId}/bookmark`, {
     method: "POST",
   });
+}
+
+export async function toggleRecipeBookmark(recipeId: number): Promise<{ bookmarked: boolean; bookmark: boolean }> {
+  return request(`/api/v1/recipes/${recipeId}/bookmark`, {
+    method: "POST",
+  });
+}
+
+export async function getRecipeBookmarkStatus(recipeId: number): Promise<{ bookmarked: boolean; bookmark: boolean }> {
+  return request(`/api/v1/recipes/${recipeId}/bookmark`);
 }
 
 export async function getSavedPosts(): Promise<any[]> {

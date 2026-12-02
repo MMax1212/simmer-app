@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { Bookmark } from "lucide-react";
-import { errorText, togglePostBookmark } from "../services/api";
+import { errorText, togglePostBookmark, toggleRecipeBookmark } from "../services/api";
 
 
 export interface BookmarkButtonProps {
-  postId: number;
+  postId?: number;
+  recipeId?: number;
   initialBookmarked?: boolean;
-  onToggle?: (postId: number, bookmarked: boolean) => void;
+  onToggle?: (targetId: number, bookmarked: boolean) => void;
   disabled?: boolean;
 }
 
 export function BookmarkButton({
   postId,
+  recipeId,
   initialBookmarked = false,
   onToggle,
   disabled = false,
@@ -25,8 +27,10 @@ export function BookmarkButton({
       setBookmarked(initialBookmarked);
     }
   }, [initialBookmarked]);
+  const targetId = recipeId ?? postId ?? 0;
+
   const handleToggle = async () => {
-    if (disabled || isSubmittingRef.current) return;
+    if (disabled || isSubmittingRef.current || !targetId) return;
     setError(null);
     const prevBookmarked = bookmarked;
     // 1. Instant Optimistic update
@@ -36,10 +40,12 @@ export function BookmarkButton({
     setIsSubmitting(true);
     try {
       // 2. Call the backend API
-      const data = await togglePostBookmark(postId);
+      const data = recipeId !== undefined
+        ? await toggleRecipeBookmark(recipeId)
+        : await togglePostBookmark(postId!);
       const isSaved = data.bookmarked ?? data.bookmark;
       setBookmarked(isSaved);
-      onToggle?.(postId, isSaved);
+      onToggle?.(targetId, isSaved);
     } catch (err) {
       // 3. Roll back if network fails
       setBookmarked(prevBookmarked);
@@ -49,13 +55,14 @@ export function BookmarkButton({
       setIsSubmitting(false);
     }
   };
+  const targetLabel = recipeId !== undefined ? "recipe" : "post";
   return (
     <div className="inline-flex flex-col items-start">
       <button
         type="button"
         disabled={disabled}
         onClick={handleToggle}
-        aria-label={bookmarked ? "Remove bookmark" : "Bookmark post"}
+        aria-label={bookmarked ? "Remove bookmark" : `Bookmark ${targetLabel}`}
         aria-pressed={bookmarked}
         aria-busy={isSubmitting}
         className={`group inline-flex items-center justify-center p-2 rounded-full text-sm font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed ${

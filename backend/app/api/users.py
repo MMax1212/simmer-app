@@ -3,7 +3,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import CurrentUser, DbSession, OptionalUser
-from app.models import CompletedRecipe, Post, Recipe, SavedPost, User, UserFollow
+from app.models import CompletedRecipe, Post, Recipe, SavedPost, SavedRecipe, User, UserFollow
 from app.schemas.recipe import CookingHistoryItemOut, RecipeSummaryOut
 from app.schemas.user import (
     FollowToggleResponse,
@@ -70,25 +70,43 @@ def get_my_cooking_history(user: CurrentUser, db: DbSession):
 # Placed before /{username} so "me" is not captured as a username path param
 @router.get("/me/saved-posts")
 def get_my_saved_posts(user: CurrentUser, db: DbSession):
-    query = (
-        select(Post)
+    post_rows = db.execute(
+        select(Post, SavedPost.created_at.label("saved_at"))
         .join(SavedPost, SavedPost.post_id == Post.id)
         .where(SavedPost.user_id == user.id)
-        .order_by(SavedPost.created_at.desc())
-    )
-    posts = db.scalars(query).all()
-    return [
-        {
+    ).all()
+    recipe_rows = db.execute(
+        select(Recipe, SavedRecipe.created_at.label("saved_at"))
+        .join(SavedRecipe, SavedRecipe.recipe_id == Recipe.id)
+        .where(SavedRecipe.user_id == user.id)
+    ).all()
+
+    combined = []
+    for p, saved_at in post_rows:
+        combined.append({
             "id": p.id,
             "author_id": p.author_id,
             "caption": p.caption,
             "image_url": p.image_url,
             "media_type": p.media_type,
             "recipe_id": p.recipe_id,
-            "created_at": p.created_at.isoformat() if p.created_at else None,
-        }
-        for p in posts
-    ]
+            "is_recipe_bookmark": False,
+            "created_at": (saved_at or p.created_at).isoformat() if (saved_at or p.created_at) else None,
+        })
+    for r, saved_at in recipe_rows:
+        combined.append({
+            "id": r.id,
+            "author_id": r.author_id,
+            "caption": r.title,
+            "image_url": r.image_url,
+            "media_type": "image",
+            "recipe_id": r.id,
+            "is_recipe_bookmark": True,
+            "created_at": (saved_at or r.created_at).isoformat() if (saved_at or r.created_at) else None,
+        })
+
+    combined.sort(key=lambda item: item["created_at"] or "", reverse=True)
+    return combined
 
 
 # --- US3.5 Task 3.5.2: Toggle Follow/Unfollow User Endpoint ---
