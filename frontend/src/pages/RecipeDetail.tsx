@@ -134,7 +134,16 @@ export function RecipeDetail() {
 
   return (
     <article className="card">
-      <h1>{recipe.title}</h1>
+      <div className="flex items-start justify-between gap-3">
+        <h1 style={{ marginBottom: 0 }}>{recipe.title}</h1>
+        {user && (
+          <BookmarkButton
+            recipeId={recipe.id}
+            initialBookmarked={isBookmarked}
+            onToggle={(_, saved) => setIsBookmarked(saved)}
+          />
+        )}
+      </div>
       <div className="flex items-center gap-3 my-1">
         <p className="muted">
           by{" "}
@@ -194,23 +203,16 @@ export function RecipeDetail() {
           + Add to Grocery List
         </button>
         {user && (
-          <>
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => {
-                setShowLogModal(true);
-                setLogError(null);
-              }}
-            >
-              I Cooked This
-            </button>
-            <BookmarkButton
-              recipeId={recipe.id}
-              initialBookmarked={isBookmarked}
-              onToggle={(_, saved) => setIsBookmarked(saved)}
-            />
-          </>
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => {
+              setShowLogModal(true);
+              setLogError(null);
+            }}
+          >
+            I Cooked This
+          </button>
         )}
         {canEdit && (
           <>
