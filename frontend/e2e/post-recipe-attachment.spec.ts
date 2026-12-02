@@ -43,11 +43,16 @@ test("posts can link an owned or saved recipe and display the linked recipe", as
   await page.getByLabel("Caption").fill(`Sharing a saved dish ${suffix}`);
   await page.getByLabel("Photo or video URL").fill("https://example.com/dish.jpg");
   await page.getByRole("button", { name: "Publish post" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("tab", { name: "Global Community Feed" }))
+    .toHaveAttribute("aria-selected", "true");
   await expect(page.getByText(`Sharing a saved dish ${suffix}`, { exact: true })).toBeVisible();
   const feed = await request.get(`${base}/feed?mode=global`);
+  expect(feed.ok()).toBe(true);
   const post = (await feed.json()).items.find((item: { caption: string }) =>
     item.caption === `Sharing a saved dish ${suffix}`
   );
+  expect(post).toBeDefined();
   expect(post.recipe.id).toBe(ids[1]);
   const attachedLink = page.getByRole("link", {
     name: new RegExp(`Attachment recipe 1 ${suffix}`),
