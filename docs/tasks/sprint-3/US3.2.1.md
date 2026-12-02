@@ -6,30 +6,39 @@ assignee: Ulises Diaz
 estimate_hours: 3
 ---
 
-# Author-protected post update and deletion endpoints
+# Update and delete posts with author-only authorization
 
-Assignment source: Sprint 3 Plan, Section 6. This task does not implement edit menus or editing modals.
+## Description
 
-## Contract
+Serves US3.2 (edit and delete existing posts). Implement the backend update and deletion endpoints assigned in Sprint 3 Plan Section 6. This task covers API behavior and validation; the action menu, editing modal and broader lifecycle acceptance suite belong to US3.2.2, US3.2.3 and US3.2.4.
 
-- `PUT /api/v1/posts/{id}` returns 200 with PostResponse. It replaces the editable post representation: caption and image_url required; media_type defaults to image; recipe_id defaults to null. Clients preserving a recipe/media type must send those fields.
-- Captions: 1–2000 characters, not whitespace-only. Media locations: 1–1000 characters, not whitespace-only. Keep existing creation semantics accepting URL/path/data strings; do not impose a new URL-only contract.
-- Unknown fields (including author_id/id) are rejected with 422. Author identity and created_at are immutable.
-- A non-null recipe_id must exist; otherwise 404 before any changes are made. A null/omitted recipe_id detaches a linked recipe. updated_at advances on a successful replacement.
-- `DELETE /api/v1/posts/{id}` returns an empty 204 response. Subsequent reads return 404. Likes, comments and bookmarks are removed through existing cascades; linked recipes and users are preserved.
-- Both routes require authentication (401); authenticated non-authors receive 403, including admins. Missing posts return 404. No admin override is introduced by this task.
+## Specs
 
-## Test-first verification
+- PUT /api/v1/posts/{id} returns 200 with PostResponse. It replaces editable fields: caption and image_url are required; omitted media_type defaults to image; omitted recipe_id defaults to null and detaches an existing recipe link.
+- Caption length is 1–2000 and image_url length is 1–1000; neither may be whitespace-only. Media locations retain the existing URL/path/data-string compatibility.
+- Unknown fields, including id and author_id, return 422. Author identity and created_at remain unchanged; updated_at advances on success.
+- A non-null recipe_id must exist; otherwise return 404 before modifying the post.
+- DELETE /api/v1/posts/{id} returns an empty 204 response; a subsequent read returns 404. Existing cascades remove likes, comments and bookmarks while preserving linked recipes and users.
+- Both endpoints require authentication (401). Authenticated non-authors, including other admins, receive 403. Missing posts return 404.
+- Interfaces: backend/app/api/posts.py, PostUpdate in backend/app/schemas/post.py, and backend/tests/test_US3_2_1.py. Tests use authenticated API requests and SQLAlchemy reads to verify persistence and cascades.
 
-The initial 20 cases in tests/test_US3_2_1.py were run before implementation: 20 failed because PUT/DELETE returned 405. Tests cover successful persistence and deletion, invalid-body atomicity, missing resources, authentication, cross-user/admin denial, and populated cascade cleanup.
+## Requirements
 
-Existing test fixtures use isolated databases; no user database is changed by the tests.
+- Use the existing authentication, post model, schema validation and relational cascades. Do not introduce an admin ownership override, new migration or frontend behavior.
+- Validate the entire replacement, including recipe existence, before persisting changes. Rejected writes must leave the stored post unchanged.
+- Preserve authorship, creation timestamps, linked recipe records and user accounts.
+- Keep existing backend tests passing and use isolated test databases.
 
-## Green-phase results
+## Acceptance criteria
 
-After implementing PostUpdate and the author-protected PUT/DELETE endpoints:
-- Task suite: 20 passed.
-- Full backend regression suite: 131 passed (one existing Starlette/httpx deprecation warning).
-- Diff whitespace check passed.
+1. An author's valid PUT persists the new caption/media and returns 200; author and created_at are preserved, and an omitted recipe_id detaches the link (test_update_and_detach_recipe).
+2. Unauthenticated PUT and DELETE return 401 (test_auth_required).
+3. Another user or another admin cannot modify the post; both methods return 403 (test_only_author_can_modify).
+4. PUT and DELETE for a missing post return 404 (test_missing_post).
+5. Blank, oversized or unknown-field updates return 422 without partially changing the stored record (test_invalid_update_is_atomic).
+6. An unknown recipe link returns 404 without changing the post (test_missing_recipe_does_not_partially_update).
+7. Author deletion returns 204, removes the post and dependent engagement, and preserves the linked recipe and user accounts (test_delete_cleans_dependents_but_preserves_recipe).
 
-No database migration or frontend change is required. The edit menu and editing modal remain Tasks 3.2.2 and 3.2.3, outside this implementation.
+### Recorded verification
+
+Implementation evidence: PR #46. The original 20 task cases failed with 405 before the endpoints existed, then all 20 passed. The full backend suite at this increment passed 131 tests with one existing Starlette/httpx deprecation warning; diff whitespace checks passed. These are historical results, not a new test run for this documentation correction.
