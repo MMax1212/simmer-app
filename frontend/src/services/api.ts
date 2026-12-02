@@ -4,9 +4,27 @@ export const SESSION_EXPIRED = "simmer:session-expired";
 
 // --- US1.3: User Profile Management (Default Culinary Preference Tags) ---
 export const CULINARY_PREFS = [
-  "Italian", "Mexican", "Vegan", "Quick & Easy", "Baking",
-  "vegetarian", "vegan", "pescatarian", "gluten-free", "dairy-free",
-  "nut-free", "halal", "kosher", "low-carb",
+  "Italian",
+  "Mexican",
+  "Asian",
+  "Mediterranean",
+  "Indian",
+  "American",
+  "French",
+  "Vegan",
+  "Vegetarian",
+  "Pescatarian",
+  "Gluten-Free",
+  "Dairy-Free",
+  "Nut-Free",
+  "Low-Carb",
+  "Keto",
+  "Halal",
+  "Kosher",
+  "Quick & Easy",
+  "Baking",
+  "Comfort Food",
+  "Meal Prep",
 ];
 
 // --- US2.1: Recipe Categorization Standard Constants ---
@@ -60,6 +78,25 @@ export interface User {
   bio: string | null;
   avatar_url: string | null;
   culinary_preferences: string[];
+  created_at: string;
+}
+
+// --- US-1.2: Admin Dashboard Metrics & Audit Log Contracts ---
+export interface AdminStats {
+  total_users: number;
+  active_users: number;
+  deactivated_users: number;
+  admin_users: number;
+  total_recipes: number;
+  total_posts?: number;
+}
+
+export interface AdminAuditEntry {
+  id: number;
+  admin_id: number;
+  target_id: number;
+  before: Record<string, unknown>;
+  after: Record<string, unknown>;
   created_at: string;
 }
 
@@ -358,11 +395,21 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
-// --- US3.4: Bookmark / Save Post API Client Functions ---
+// --- US3.4: Bookmark / Save Post & Recipe API Client Functions ---
 export async function togglePostBookmark(postId: number): Promise<{ bookmarked: boolean; bookmark: boolean }> {
   return request(`/api/v1/posts/${postId}/bookmark`, {
     method: "POST",
   });
+}
+
+export async function toggleRecipeBookmark(recipeId: number): Promise<{ bookmarked: boolean; bookmark: boolean }> {
+  return request(`/api/v1/recipes/${recipeId}/bookmark`, {
+    method: "POST",
+  });
+}
+
+export async function getRecipeBookmarkStatus(recipeId: number): Promise<{ bookmarked: boolean; bookmark: boolean }> {
+  return request(`/api/v1/recipes/${recipeId}/bookmark`);
 }
 
 export async function getSavedPosts(): Promise<any[]> {
@@ -412,8 +459,9 @@ export const api = {
     request<User>("/api/v1/users/me", { method: "PUT", body: json(changes) }),
 
   // --- US1.5: Personal Recipe Tab & Recipe Detail Endpoints ---
-  myRecipes: (offset = 0, limit = 20) =>
-    request<Recipe[]>("/api/v1/recipes/my-recipes?offset=" + offset + "&limit=" + limit),
+  myRecipes: (offset = 0, limit = 20, includeSaved = false) =>
+    request<Recipe[]>("/api/v1/recipes/my-recipes?offset=" + offset + "&limit=" + limit
+      + (includeSaved ? "&include_saved=true" : "")),
   getRecipe: (id: number) => request<Recipe>("/api/v1/recipes/" + id),
 
   // --- US2.1 & US2.2: Search & Filter Recipes Endpoint ---
@@ -483,9 +531,22 @@ export const api = {
     request<CookingHistoryItem[]>("/api/v1/users/me/cooking-history"),
 
   // --- US1.2: Admin Account & RBAC Endpoints ---
-  adminListUsers: () => request<User[]>("/api/v1/admin/users"),
+  adminListUsers: (filters: { role?: string; is_active?: boolean } = {}) => {
+    const params = new URLSearchParams();
+    if (filters.role) params.set("role", filters.role);
+    if (filters.is_active !== undefined) params.set("is_active", String(filters.is_active));
+    const qs = params.toString();
+    return request<User[]>(`/api/v1/admin/users${qs ? `?${qs}` : ""}`);
+  },
   adminUpdateUser: (id: number, changes: { is_active?: boolean; role?: string }) =>
     request<User>("/api/v1/admin/users/" + id + "/status", { method: "PATCH", body: json(changes) }),
+  adminGetStats: () => request<AdminStats>("/api/v1/admin/stats"),
+  adminGetAuditLogs: (targetId?: number, limit = 25) => {
+    const params = new URLSearchParams();
+    if (targetId !== undefined) params.set("target_id", String(targetId));
+    params.set("limit", String(limit));
+    return request<AdminAuditEntry[]>(`/api/v1/admin/audit-logs?${params.toString()}`);
+  },
 
   // --- US3.3: Likes & Comments (Post Like Endpoint) ---
   togglePostLike: (postId: number) =>

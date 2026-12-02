@@ -92,12 +92,12 @@ export function SuggestedCooksCarousel() {
   if (error && cooks.length === 0) {
     return (
       <section aria-labelledby="suggested-cooks-title" className="my-8">
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-center text-sm text-red-700 flex flex-col items-center gap-2">
+        <div className="p-5 bg-white border border-stone-200 rounded-2xl text-center text-sm text-stone-600 shadow-sm flex flex-col items-center gap-2.5">
           <p>Could not load suggested cooks: {error}</p>
           <button
             type="button"
             onClick={() => setAttempt((v) => v + 1)}
-            className="px-3 py-1 bg-red-600 text-white rounded-md text-xs font-semibold hover:bg-red-700"
+            className="secondary small"
           >
             Retry
           </button>
@@ -134,7 +134,7 @@ export function SuggestedCooksCarousel() {
               type="button"
               onClick={() => scroll(-1)}
               aria-label="Previous suggested cooks"
-              className="p-1.5 rounded-full border border-stone-300 text-stone-600 hover:bg-stone-100 transition-colors"
+              className="p-1.5 rounded-full bg-white border border-stone-200 text-stone-600 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 shadow-xs transition-colors"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -142,7 +142,7 @@ export function SuggestedCooksCarousel() {
               type="button"
               onClick={() => scroll(1)}
               aria-label="Next suggested cooks"
-              className="p-1.5 rounded-full border border-stone-300 text-stone-600 hover:bg-stone-100 transition-colors"
+              className="p-1.5 rounded-full bg-white border border-stone-200 text-stone-600 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 shadow-xs transition-colors"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -164,20 +164,22 @@ export function SuggestedCooksCarousel() {
             <li
               key={cook.id}
               data-testid={`suggested-cook-card-${cook.id}`}
-              className="w-56 flex-shrink-0 bg-white border border-stone-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center text-center justify-between"
+              className="w-56 flex-shrink-0 bg-white border border-[#f0e3d6] rounded-2xl p-4 shadow-sm hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-md transition-all flex flex-col items-center text-center justify-between"
             >
               <div className="flex flex-col items-center w-full">
-                {cook.avatar_url ? (
-                  <img
-                    src={cook.avatar_url}
-                    alt={username}
-                    className="w-16 h-16 rounded-full object-cover border-2 border-stone-100 mb-3"
-                  />
-                ) : (
-                  <div className="w-16 h-16 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold text-lg uppercase border-2 border-orange-200 mb-3">
-                    {username ? username.slice(0, 2).toUpperCase() : "??"}
-                  </div>
-                )}
+                <div className="avatar-story-ring mb-3">
+                  {cook.avatar_url ? (
+                    <img
+                      src={cook.avatar_url}
+                      alt={username}
+                      className="w-16 h-16 rounded-full object-cover border-2 border-white"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-full bg-orange-50 text-orange-700 flex items-center justify-center font-bold text-lg uppercase border-2 border-white">
+                      {username ? username.slice(0, 2).toUpperCase() : "??"}
+                    </div>
+                  )}
+                </div>
 
                 <Link
                   to={`/users/${encodeURIComponent(username)}`}
@@ -204,7 +206,7 @@ export function SuggestedCooksCarousel() {
                     {cook.culinary_preferences.slice(0, 2).map((pref) => (
                       <span
                         key={pref}
-                        className="px-2 py-0.5 text-[11px] bg-stone-100 text-stone-600 rounded-full font-medium"
+                        className="px-2 py-0.5 text-[11px] bg-orange-50 text-orange-800 border border-orange-200/70 rounded-full font-medium"
                       >
                         {pref}
                       </span>

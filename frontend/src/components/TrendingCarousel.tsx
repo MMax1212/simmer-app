@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import { DiscoveryEmptyState } from "./DiscoveryEmptyState";
 import { DiscoveryRecipeCard } from "./DiscoveryRecipeCard";
 import { api, errorText, type TrendingRecipe } from "../services/api";
@@ -37,13 +38,45 @@ export function TrendingCarousel() {
   }
 
   return (
-    <section aria-labelledby="trending-title" className="trending-section">
-      <h2 id="trending-title">Trending Recipes This Week</h2>
-      {loading && <p role="status">Loading trending recipes…</p>}
+    <section aria-labelledby="trending-title" className="trending-section my-2">
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <div className="flex items-center gap-2">
+          <Flame className="h-5 w-5 text-orange-600" aria-hidden="true" />
+          <h2 id="trending-title" className="!m-0 text-xl font-bold text-stone-900">
+            Trending Recipes This Week
+          </h2>
+        </div>
+        {!loading && !error && recipes.length > 0 && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Previous trending recipes"
+              onClick={() => scrollPage(-1)}
+              className="secondary !p-1.5 !rounded-full shadow-sm"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="Next trending recipes"
+              onClick={() => scrollPage(1)}
+              className="secondary !p-1.5 !rounded-full shadow-sm"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {loading && <p role="status" className="muted py-4">Loading trending recipes…</p>}
       {!loading && error && (
-        <div>
+        <div className="p-5 bg-white border border-stone-200 rounded-2xl text-center text-sm text-stone-600 shadow-sm flex flex-col items-center gap-2.5">
           <p role="alert">Could not load trending recipes: {error}</p>
-          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+          <button
+            type="button"
+            className="secondary small"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
             Retry trending recipes
           </button>
         </div>
@@ -54,22 +87,16 @@ export function TrendingCarousel() {
       {!loading && !error && recipes.length > 0 && (
         <>
           {isColdStart && (
-            <div className="discovery-guidance">
-              <span className="chip">Fresh picks</span>
+            <div className="discovery-guidance rounded-xl flex items-center gap-2.5 text-sm">
+              <span className="chip on">Fresh picks</span>
               <p>Not enough community activity yet. Here are fresh recipes to try.</p>
             </div>
           )}
-          <div className="row">
-            <button type="button" aria-label="Previous trending recipes"
-              onClick={() => scrollPage(-1)}>Previous</button>
-            <button type="button" aria-label="Next trending recipes"
-              onClick={() => scrollPage(1)}>Next</button>
-          </div>
           {/* Preserve server ranking, including its cold-start fallback ordering. */}
           <ul ref={list} className="trending-list" aria-label="Trending recipes" tabIndex={0}>
-            {recipes.map((recipe) => (
+            {recipes.map((recipe, index) => (
               <li key={recipe.id} className="trending-item">
-                <DiscoveryRecipeCard recipe={recipe} />
+                <DiscoveryRecipeCard recipe={recipe} rank={index + 1} />
               </li>
             ))}
           </ul>

@@ -1,8 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { ImageUploadField } from "../components/ImageUploadField";
 import { api, errorText, isValidMediaLocation, STANDARD_UNITS, CUISINES, MEAL_TYPES, type Ingredient, type RecipeInput } from "../services/api";
+
+const PREP_PRESETS = [5, 10, 15, 20, 30, 45];
+const COOK_PRESETS = [5, 10, 15, 20, 30, 45, 60];
 
 const emptyRecipe = (): RecipeInput => ({
   title: "", description: "", cuisine: "", meal_type: "", difficulty: "medium", image_url: "",
@@ -24,6 +28,8 @@ export function RecipeForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(editing);
+  const [draggedStepIndex, setDraggedStepIndex] = useState<number | null>(null);
+  const [dragOverStepIndex, setDragOverStepIndex] = useState<number | null>(null);
 
   function addTag(raw: string) {
     let tag = raw.trim();
@@ -65,6 +71,18 @@ export function RecipeForm() {
     setRecipe((current) => ({ ...current, [key]: value }));
   const setIngredient = (index: number, changes: Partial<Ingredient>) =>
     setRecipe((current) => ({ ...current, ingredients: current.ingredients.map((item, i) => i === index ? { ...item, ...changes } : item) }));
+
+  function reorderSteps(fromIndex: number, toIndex: number) {
+    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
+    if (fromIndex >= recipe.steps.length || toIndex >= recipe.steps.length) return;
+    const next = [...recipe.steps];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    set(
+      "steps",
+      next.map((s, idx) => ({ ...s, step_number: idx + 1 }))
+    );
+  }
 
   // Share parsing between Enter/comma and Save so unfinished input is saved too.
   // Preserve the input on validation failure, letting the author correct it.
@@ -254,9 +272,79 @@ export function RecipeForm() {
         helpText="Upload a dish photo from your device/camera roll or paste an image link."
       />
       <div className="grid-3">
-        <label>Prep (min)<input type="number" min={0} max={10000} value={recipe.prep_time_mins} onChange={(e) => set("prep_time_mins", Number(e.target.value))} required /></label>
-        <label>Cook (min)<input type="number" min={0} max={10000} value={recipe.cook_time_mins} onChange={(e) => set("cook_time_mins", Number(e.target.value))} required /></label>
-        <label>Servings<input type="number" min={1} max={100} value={recipe.servings} onChange={(e) => set("servings", Number(e.target.value))} required /></label>
+        <div>
+          <label>
+            Prep (min)
+            <input
+              type="number"
+              min={0}
+              max={10000}
+              placeholder="0"
+              value={recipe.prep_time_mins === 0 ? "" : recipe.prep_time_mins}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) =>
+                set("prep_time_mins", e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)))
+              }
+            />
+          </label>
+          <div className="chips" style={{ marginTop: "0.35rem" }} aria-label="Suggested prep times">
+            {PREP_PRESETS.map((mins) => (
+              <button
+                key={mins}
+                type="button"
+                className={`chip small ${recipe.prep_time_mins === mins ? "on" : ""}`}
+                onClick={() => set("prep_time_mins", recipe.prep_time_mins === mins ? 0 : mins)}
+              >
+                {mins}m
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label>
+            Cook (min)
+            <input
+              type="number"
+              min={0}
+              max={10000}
+              placeholder="0"
+              value={recipe.cook_time_mins === 0 ? "" : recipe.cook_time_mins}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) =>
+                set("cook_time_mins", e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)))
+              }
+            />
+          </label>
+          <div className="chips" style={{ marginTop: "0.35rem" }} aria-label="Suggested cook times">
+            {COOK_PRESETS.map((mins) => (
+              <button
+                key={mins}
+                type="button"
+                className={`chip small ${recipe.cook_time_mins === mins ? "on" : ""}`}
+                onClick={() => set("cook_time_mins", recipe.cook_time_mins === mins ? 0 : mins)}
+              >
+                {mins}m
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label>
+            Servings
+            <input
+              type="number"
+              min={1}
+              max={100}
+              placeholder="1"
+              value={recipe.servings === 0 ? "" : recipe.servings}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) =>
+                set("servings", e.target.value === "" ? 1 : Math.max(1, Number(e.target.value)))
+              }
+              required
+            />
+          </label>
+        </div>
       </div>
       <fieldset>
         <legend>Ingredients</legend>
@@ -299,10 +387,106 @@ export function RecipeForm() {
       </fieldset>
       <fieldset>
         <legend>Instructions</legend>
+        <p className="muted small">Drag steps using the handle or use the arrows to reorder.</p>
         {recipe.steps.map((step, index) => (
-          <div className="flex items-start gap-2" key={index}>
-            <label className="flex-1">Step {index + 1}<textarea value={step.instruction} required minLength={3} maxLength={10000} rows={3} onChange={(e) => set("steps", recipe.steps.map((s, i) => i === index ? { ...s, instruction: e.target.value } : s))} /></label>
-            <button type="button" className="secondary" aria-label={"Remove step " + (index + 1)} onClick={() => set("steps", recipe.steps.filter((_, i) => i !== index))}>×</button>
+          <div
+            key={index}
+            draggable
+            onDragStart={(e) => {
+              setDraggedStepIndex(index);
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", String(index));
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (dragOverStepIndex !== index) setDragOverStepIndex(index);
+            }}
+            onDragLeave={() => {
+              if (dragOverStepIndex === index) setDragOverStepIndex(null);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              const from = draggedStepIndex ?? Number(e.dataTransfer.getData("text/plain"));
+              if (Number.isFinite(from)) {
+                reorderSteps(from, index);
+              }
+              setDraggedStepIndex(null);
+              setDragOverStepIndex(null);
+            }}
+            onDragEnd={() => {
+              setDraggedStepIndex(null);
+              setDragOverStepIndex(null);
+            }}
+            className="flex items-start gap-2 rounded-lg p-2 transition-colors"
+            style={{
+              border: dragOverStepIndex === index ? "2px dashed #c2410c" : "1px solid #e7e5e4",
+              background: draggedStepIndex === index ? "#fff7ed" : "#fafaf9",
+              opacity: draggedStepIndex === index ? 0.65 : 1,
+            }}
+          >
+            <div
+              className="flex flex-col items-center gap-1 pt-6 text-slate-400"
+              style={{ cursor: "grab" }}
+              title="Drag to reorder"
+              aria-label={`Drag handle for step ${index + 1}`}
+            >
+              <GripVertical size={18} />
+            </div>
+            <label className="flex-1">
+              Step {index + 1}
+              <textarea
+                value={step.instruction}
+                required
+                minLength={3}
+                maxLength={10000}
+                rows={3}
+                onChange={(e) =>
+                  set(
+                    "steps",
+                    recipe.steps.map((s, i) =>
+                      i === index ? { ...s, instruction: e.target.value } : s
+                    )
+                  )
+                }
+              />
+            </label>
+            <div className="flex flex-col gap-1 pt-6">
+              <button
+                type="button"
+                className="secondary small"
+                disabled={index === 0}
+                aria-label={`Move step ${index + 1} up`}
+                title="Move up"
+                onClick={() => reorderSteps(index, index - 1)}
+              >
+                <ArrowUp size={14} />
+              </button>
+              <button
+                type="button"
+                className="secondary small"
+                disabled={index === recipe.steps.length - 1}
+                aria-label={`Move step ${index + 1} down`}
+                title="Move down"
+                onClick={() => reorderSteps(index, index + 1)}
+              >
+                <ArrowDown size={14} />
+              </button>
+              <button
+                type="button"
+                className="secondary small"
+                aria-label={"Remove step " + (index + 1)}
+                onClick={() =>
+                  set(
+                    "steps",
+                    recipe.steps
+                      .filter((_, i) => i !== index)
+                      .map((s, idx) => ({ ...s, step_number: idx + 1 }))
+                  )
+                }
+              >
+                ×
+              </button>
+            </div>
           </div>
         ))}
         <button type="button" className="secondary" onClick={() => set("steps", [...recipe.steps, { step_number: recipe.steps.length + 1, instruction: "" }])}>+ Add step</button>

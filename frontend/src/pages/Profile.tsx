@@ -93,48 +93,46 @@ export function Profile() {
   }
 
   return (
-    <div className="card narrow">
-      <div className="profile-header">
-        {avatarUrl ? <img src={resolveMediaUrl(avatarUrl)} alt="" className="avatar" /> : <div className="avatar placeholder">{user.username[0].toUpperCase()}</div>}
-        <div>
-          <h1>{user.username}</h1>
-          <p className="muted">{user.email}</p>
+    <div className="card max-w-2xl mx-auto !p-6 md:!p-8">
+      <div className="profile-header pb-4 border-b border-stone-200/80 justify-between flex-wrap">
+        <div className="flex items-center gap-4">
+          {avatarUrl ? <img src={resolveMediaUrl(avatarUrl)} alt="" className="avatar border-2 border-orange-200" /> : <div className="avatar placeholder">{user.username[0].toUpperCase()}</div>}
+          <div>
+            <h1 className="!mb-0">{user.username}</h1>
+            <p className="muted text-sm">{user.email}</p>
+          </div>
         </div>
+        {/* Posting is separate from profile settings and recipe creation. */}
+        <Link to="/posts/new" className="button">Add post</Link>
       </div>
 
-      {/* Posting is separate from profile settings and recipe creation. */}
-      <Link to="/posts/new" className="button">Add post</Link>
-
       {/* --- US2.3 Task 2.3.4: Navigation Tabs --- */}
-      <div className="tab-bar" style={{ display: "flex", gap: "1rem", borderBottom: "1px solid var(--border)", marginBottom: "1.5rem" }}>
+      <div className="tab-bar flex gap-6 border-b border-stone-200 mb-4">
         <button
           type="button"
-          className={`link-button ${tab === "profile" ? "active font-bold" : "muted"}`}
+          className={`link-button pb-2.5 text-sm font-semibold transition-colors ${tab === "profile" ? "text-orange-700 border-b-2 border-orange-600 font-bold" : "text-stone-500 hover:text-stone-900"}`}
           onClick={() => setTab("profile")}
-          style={{ paddingBottom: "0.5rem", borderBottom: tab === "profile" ? "2px solid currentColor" : "none" }}
         >
           Profile Settings
         </button>
         <button
           type="button"
-          className={`link-button ${tab === "history" ? "active font-bold" : "muted"}`}
+          className={`link-button pb-2.5 text-sm font-semibold transition-colors ${tab === "history" ? "text-orange-700 border-b-2 border-orange-600 font-bold" : "text-stone-500 hover:text-stone-900"}`}
           onClick={() => setTab("history")}
-          style={{ paddingBottom: "0.5rem", borderBottom: tab === "history" ? "2px solid currentColor" : "none" }}
         >
           Cooking History
         </button>
-	<button
-  	  type="button"
-  	  className={`link-button ${tab === "saved" ? "active font-bold" : "muted"}`}
-  	  onClick={() => setTab("saved")}
-  	  style={{ paddingBottom: "0.5rem", borderBottom: tab === "saved" ? "2px solid currentColor" : "none" }}
-	>
-  Saved Posts
-</button>
+        <button
+          type="button"
+          className={`link-button pb-2.5 text-sm font-semibold transition-colors ${tab === "saved" ? "text-orange-700 border-b-2 border-orange-600 font-bold" : "text-stone-500 hover:text-stone-900"}`}
+          onClick={() => setTab("saved")}
+        >
+          Saved Posts
+        </button>
       </div>
 
       {tab === "profile" && (
-        <form onSubmit={onSubmit}>
+        <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <label>Bio<textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={500} rows={3} placeholder="Tell the community what you love to cook" /></label>
           <ImageUploadField
             label="Avatar image URL"
@@ -144,8 +142,11 @@ export function Profile() {
             placeholder="https://…"
             helpText="Upload a profile photo from your device or paste an image link."
           />
-          <fieldset>
+          <fieldset className="bg-[#faf6f0] !border-[#e7ddd0]">
             <legend>Culinary preferences</legend>
+            <p className="small muted mb-2">
+              Selecting preferences personalizes your Recommended for You feed on the Home page.
+            </p>
             <div className="chips">
               {Array.from(new Set([...CULINARY_PREFS, ...prefs])).map((p) => (
                 <label key={p} className={`chip ${prefs.includes(p) ? "on" : ""}`}>
@@ -222,8 +223,9 @@ export function Profile() {
 	<div className="recipe-grid" style={{ marginTop: "1rem" }}>
 	{savedPosts.map((post) => {
           const recipePath = post.recipe_id ? `/recipes/${post.recipe_id}` : null;
+          const itemKey = `${post.is_recipe_bookmark ? "recipe" : "post"}-${post.id}`;
           return (
-		<article key={post.id} className="card" style={{ padding: "0.75rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+		<article key={itemKey} className="card" style={{ padding: "0.75rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
             {post.image_url && (
               recipePath ? (
                 <Link to={recipePath} style={{ display: "block" }}>
@@ -256,11 +258,17 @@ export function Profile() {
                 </p>
               )}
               <BookmarkButton
-                postId={post.id}
+                postId={!post.is_recipe_bookmark ? post.id : undefined}
+                recipeId={post.is_recipe_bookmark ? post.recipe_id : undefined}
                 initialBookmarked={true}
                 onToggle={(_: number, isSaved: boolean) => {
                   if (!isSaved) {
-                    setSavedPosts((prev) => prev.filter((p) => p.id !== post.id));
+                    setSavedPosts((prev) =>
+                      prev.filter(
+                        (p) =>
+                          !(p.id === post.id && Boolean(p.is_recipe_bookmark) === Boolean(post.is_recipe_bookmark))
+                      )
+                    );
                   }
                 }}
               />

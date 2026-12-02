@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, Utensils } from "lucide-react";
 import type { RecipeSummary } from "../services/api";
 import { RecipeBadges } from "./RecipeBadges";
 import { AddToGroceryModal } from "./AddToGroceryModal";
@@ -21,23 +21,27 @@ export function RecipeCard({ recipe, className }: RecipeCardProps) {
           to={`/recipes/${recipe.id}`}
           className="recipe-card block"
         >
-          {recipe.image_url && (
-            <img
-              src={recipe.image_url}
-              alt={recipe.title}
-              style={{
-                width: "100%",
-                height: "140px",
-                objectFit: "cover",
-                borderRadius: "var(--radius)",
-              }}
-            />
+          {recipe.image_url ? (
+            <div className="overflow-hidden rounded-[10px] w-full h-[150px]">
+              <img
+                src={recipe.image_url}
+                alt={recipe.title}
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            </div>
+          ) : (
+            <div
+              className="w-full h-[150px] rounded-[10px] flex flex-col items-center justify-center gap-1 text-orange-700/80"
+              style={{ background: "linear-gradient(135deg, #fff0e5 0%, #ffe0cc 55%, #ffd2b8 100%)" }}
+            >
+              <Utensils className="w-6 h-6" aria-hidden="true" />
+            </div>
           )}
-          <h3>{recipe.title}</h3>
+          <h3 className="font-bold text-stone-900 mt-1">{recipe.title}</h3>
           {recipe.cuisine && <span className="small muted">Cuisine: {recipe.cuisine}</span>}
           {/* Navigate to the author's public profile without triggering the outer recipe card Link. */}
           <p
-            className="small muted hover:text-rose-600 transition-colors cursor-pointer"
+            className="small muted hover:text-orange-700 transition-colors cursor-pointer"
             title={`View @${recipe.author_username}'s profile`}
             onClick={(e) => {
               e.preventDefault();
@@ -61,7 +65,7 @@ export function RecipeCard({ recipe, className }: RecipeCardProps) {
             e.stopPropagation();
             setShowGroceryModal(true);
           }}
-          className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 hover:bg-white text-slate-700 hover:text-amber-600 shadow-sm border border-slate-200 transition-colors"
+          className="absolute top-2 right-2 p-1.5 rounded-full bg-white/95 hover:bg-orange-50 text-stone-700 hover:text-orange-600 shadow-sm border border-stone-200 transition-colors"
           title="Add to Grocery List"
         >
           <ShoppingCart className="w-4 h-4" />
