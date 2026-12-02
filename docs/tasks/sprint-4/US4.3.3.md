@@ -3,46 +3,41 @@ id: US4.3.3
 story: US4.3
 sprint: 4
 assignee: Ulises Diaz
+estimate_hours: 4
 ---
 
-# Trending carousel on Home
+# Display a scrollable trending-recipe carousel on Home
 
-Tracks issue #63 in PR #99 on the existing Ulises branch, following the
-4.3.2 public discovery contract. No backend changes or new dependencies.
+## Description
 
-## Behavior
+Serves US4.3 by showing the top five trending recipes above Home's existing timeline. Implements issue #63 in PR #99 using the public discovery contract from US4.3.2. Personalized recommendations, fallback badges, backend ranking changes and new dependencies are outside this increment. The 4-hour estimate comes from Sprint 4 Plan Task 4.3.3.
 
-- Load the top five cards via the shared public API client; preserve server order.
-- Place Trending Recipes This Week above the existing Home timeline.
-- Show recipe details, author, cooking time, likes and cooking count; link to recipe detail.
-- Native horizontal scrolling supports touch and keyboard, with Previous/Next buttons.
-  No autoplay or timed motion. A focus outline identifies the scrollable list.
-- Missing images show a text placeholder; failed images do not hide recipe text.
-- Independent loading, empty, failure and retry states keep feed requests independent.
-- Ignore stale request completions after unmount/retry. Never send saved auth to public trending.
-- Cold-start ordering comes from the server. A fallback badge and personalized section
-  are separate work; the current DTO does not identify fallback responses.
+## Specs
 
-## Why these tests
+- Home loads five cards from GET /api/v1/recipes/trending through frontend/src/services/api.ts without sending stored authentication. Preserve the server's order.
+- Render Trending Recipes This Week above the existing timeline. Each card shows recipe details, author, cooking time, likes and cooking count, and links to the recipe detail page.
+- Native horizontal scrolling supports touch and keyboard. Previous/Next buttons move the list in the corresponding direction; the scrollable list has visible keyboard focus. No autoplay or timed motion.
+- Missing images use a text placeholder; failed images do not remove recipe text or navigation.
+- Loading, successful empty results, errors and Retry are independent from timeline requests. A retry can recover; stale responses after retry/unmount cannot restore obsolete state.
+- Server cold-start ordering is retained. Cold-start labels are US4.3.5, and recommendation cards are US4.3.4.
+- Integration interfaces are frontend/src/pages/Home.tsx, the trending carousel, frontend/src/services/api.ts, component/client tests under frontend/src/test and the existing browser integration suite. Browser verification covers a 390px mobile viewport, horizontal movement and detail navigation.
 
-Test comments explain each scenario's regression risk and the boundary it covers.
-Component cases check ranking preservation, missing photos, pending/empty requests,
-retry recovery, Home placement, scroll direction, and public-request credentials.
-The browser case checks real mobile layout, scrolling and navigation that JSDOM cannot
-verify. Existing feed cases protect timeline behavior when discovery loads in parallel.
-Comments should explain why a case exists or why its setup is unusual, rather than
-repeat assertions. Follow this convention for future tests and test groups.
+## Requirements
 
-## Test-first verification
+- Reuse the central public API client and existing recipe detail routes. Do not send bearer credentials to public trending.
+- Preserve Home's timeline behavior and keep its loading/errors separate. Endpoint mocks must return fresh response bodies for parallel requests.
+- Use native scrolling and accessible controls without a new dependency, backend change or duplicate feed.
+- Test comments explain regression risks and the limits of JSDOM; real-browser checks establish scrolling and layout behavior.
 
-The test suite was added before the component and failed because the component was
-absent. Implementation made the behavior cases pass, then coverage was expanded for
-scroll controls and the actual public request. Existing feed mocks were corrected to
-return fresh endpoint-specific Response bodies for parallel requests, including the admin redirect that mounts Home.
+## Acceptance criteria
 
-- Full frontend after integrating latest main: 98 tests passed.
-- TypeScript/Vite production build passed.
-- Browser integration: 3 tests passed, including a 390px mobile carousel test verifying
-  no page overflow, horizontal movement and recipe detail navigation.
+1. A successful public request displays five cards in server order above Home's timeline; request headers omit stored authentication (component ordering, Home placement and API-client cases).
+2. Recipe text and detail links remain usable when a photo is absent or fails (missing-photo component coverage and browser detail navigation).
+3. Pending requests show loading; a successful empty response shows an empty state (loading/empty component cases).
+4. A failed request shows an error and Retry; a successful retry displays cards without disrupting the feed (error/retry and existing Home/feed cases).
+5. Previous/Next controls scroll in the requested direction, and a keyboard-focused list supports native interaction (component scroll-control cases).
+6. At 390px width, the page has no horizontal overflow while the carousel moves horizontally and a recipe card opens its detail page (real-browser mobile carousel journey).
 
-Submitted with 4.3.2 in PR #99 from Ulises. Peer review and merge remain pending; main is unchanged by this submission.
+### Recorded verification
+
+PR #99 is the original implementation evidence. Tests were added before the component and failed because it was absent, then passed after implementation. Historical checks after integrating main: 98 frontend tests, production build and three browser cases passed, including mobile carousel layout/navigation. These are historical results. This correction restores the missing estimate and required sections without changing UI, tests or history.
