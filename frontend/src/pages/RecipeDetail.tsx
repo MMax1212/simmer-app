@@ -38,7 +38,7 @@ export function RecipeDetail() {
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [commentError, setCommentError] = useState<string | null>(null);
 
-  // --- US1.5: Task 5.4: Fetch Recipe Detail from Backend ---
+  // --- US1.5: Task 5.4: Fetch Recipe Detail & Comments when route ID changes ---
   useEffect(() => {
     let active = true;
     setRecipe(null);
@@ -52,15 +52,21 @@ export function RecipeDetail() {
     api.getRecipeComments(Number(id))
       .then((items) => { if (active && Array.isArray(items)) setComments(items); })
       .catch(() => {});
-    if (user) {
-      getRecipeBookmarkStatus(Number(id))
-        .then((res) => { if (active) setIsBookmarked(Boolean(res?.bookmarked ?? res?.bookmark)); })
-        .catch(() => {});
-    } else {
-      setIsBookmarked(false);
-    }
     return () => { active = false; };
-  }, [id, user]);
+  }, [id]);
+
+  // Keep bookmark status isolated from recipe loading so auth resolution never resets the view.
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      setIsBookmarked(false);
+      return;
+    }
+    getRecipeBookmarkStatus(Number(id))
+      .then((res) => { if (active) setIsBookmarked(Boolean(res?.bookmarked ?? res?.bookmark)); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [id, user?.id]);
 
   if (error) return <ErrorMessage error={error} />;
   if (!recipe) return <p className="muted">Loading…</p>;

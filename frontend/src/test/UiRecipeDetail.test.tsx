@@ -122,4 +122,36 @@ describe("Slice 2 TDD specs: RecipeDetail uncropped hero, aligned ingredients, a
     await waitFor(() => expect(api.deleteRecipe).toHaveBeenCalledWith(1));
     expect(await screen.findByRole("status")).toHaveTextContent(/recipe deleted/i);
   });
+
+  it("does not reset loaded recipe back to Loading when auth user finishes resolving", async () => {
+    const getRecipeSpy = vi.spyOn(api, "getRecipe").mockResolvedValue(sampleRecipe);
+    vi.spyOn(api, "getRecipeComments").mockResolvedValue([]);
+
+    const { rerender } = render(
+      <AuthContext.Provider value={{ ...authValue, user: null, loading: true }}>
+        <MemoryRouter initialEntries={["/recipes/1"]}>
+          <Routes>
+            <Route path="/recipes/:id" element={<RecipeDetail />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Classic Smash Burger" })).toBeInTheDocument();
+
+    // Simulate /api/v1/auth/me resolving right after initial render.
+    rerender(
+      <AuthContext.Provider value={authValue}>
+        <MemoryRouter initialEntries={["/recipes/1"]}>
+          <Routes>
+            <Route path="/recipes/:id" element={<RecipeDetail />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /i cooked this/i })).toBeInTheDocument();
+    expect(getRecipeSpy).toHaveBeenCalledTimes(1);
+  });
 });
