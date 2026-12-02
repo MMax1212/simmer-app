@@ -1,0 +1,80 @@
+# Release Summary
+
+**Document Name:** Release Summary  
+**Product Name:** Simmer  
+**Team Name:** Team Simmer (Maximo Mora, Bryan Moreno, Ulises Diaz, John Weaver, Benjamin Ong)  
+**Date:** December 1, 2026  
+
+---
+
+## 1. Key User Stories and Acceptance Criteria
+
+The user stories below define the acceptance guide for Simmer Release 1.0 (`main` at `7e532a7`), paired with the step-by-step system walkthroughs in [Test_Plan_and_Report.md](../test_plan_and_report/Test_Plan_and_Report.md).
+
+| ID | User Story | Acceptance Criteria (Verification Guide) |
+| :--- | :--- | :--- |
+| **US1.1** | **Account Registration & Login:** As a user, I want to register an account and log in securely so that I can access personalized features. | - Registration rejects duplicate emails/usernames and hashes passwords with Argon2 (`POST /api/v1/auth/register`).<br>- Login accepts username or email + password and issues a signed PyJWT Bearer token (`POST /api/v1/auth/login`).<br>- Deactivated accounts are denied login (`403`), and invalid tokens redirect users cleanly to `/login`. |
+| **US1.2** | **Admin Account & RBAC Dashboard:** As an administrator, I want an admin role and dashboard so that I can review accounts, monitor metrics, and enforce access control. | - Non-admin users are blocked (`403` / redirect) from `/admin` and `/api/v1/admin/*`.<br>- Admin dashboard (`/admin`) renders KPI cards (`Total Users`, `Active Users`, `Deactivated`, `Admins`, `Total Recipes`), supports role/status filtering, allows role updates and activate/deactivate toggles, and logs changes in the audit trail. |
+| **US1.3** | **User Profile Management:** As a user, I want to edit my bio, avatar, and culinary preferences so that my culinary identity and recommendations stay current. | - Authenticated users can update bio (up to 500 chars), upload/link an avatar, and toggle normalized Title Case culinary preferences on `/profile` (`PUT /api/v1/users/me`).<br>- Changes persist across reload and drive `/api/v1/recipes/recommended`. |
+| **US1.4 & US1.5** | **Recipe Authoring, Editing & Library Management:** As a user, I want to create, view, edit, and delete recipes in "My Recipes" so that I can manage my collection. | - `/recipes/new` creates structured recipes with prep/cook time quick chips, drag-and-drop / arrow step reordering, tags, ingredients, and tools.<br>- Recipes render on `/recipes/{id}` and persist in **My Recipes** (`/recipes/my-recipes`).<br>- Authors (or admins) can edit or delete recipes (`Delete` redirects to `/recipes/my-recipes` with `"Recipe deleted."` notice). |
+| **US2.1** | **Categorization & Hashtag Tags:** As a user, I want to categorize recipes by cuisine, meal type, difficulty, and tags so that my recipes stay organized. | - Recipe forms store `cuisine`, `meal_type`, `difficulty`, and normalized tags (e.g., `#quick`, `#vegan`).<br>- Normalized tags and category badges render on recipe cards and detail views. |
+| **US2.2 & US4.4** | **Search & Multi-Facet Dietary Filtering:** As a user, I want to search recipes by keyword and filter by dietary tags, occasion, cuisine, and max time so that I find tailored meals. | - `/recipes` filters results by search query, `dietary`, `occasion`, `cuisine`, `meal_type`, `difficulty`, and `max_time` (`GET /api/v1/recipes`).<br>- Presets and filter drawers sync URL query params and display a clear/reset empty state when no recipes match. |
+| **US2.3** | **Cooking Log & History:** As a user, I want to mark recipes as cooked with notes and a 1–5 rating so that I can track my cooking history. | - Clicking **`I Cooked This`** on `/recipes/{id}` saves a completion entry (`POST /api/v1/recipes/{id}/complete`) with rating `1–5` and optional notes.<br>- Logged completions appear under the **Cooking History** tab on `/profile`. |
+| **US2.4** | **Structured Ingredients & Kitchen Tools:** As a user, I want to specify structured ingredients (amount, unit, name) and required tools so that I know what is needed before cooking. | - Ingredient rows require `amount`, `unit`, and `name` validation; tools accept chip entries.<br>- Recipe detail views display checkable ingredient rows and expandable required kitchen tools. |
+| **US3.1** | **Publish Community Food Posts:** As a user, I want to share food posts with photos or media URLs, captions, and optional attached recipes so that others can see what I cooked. | - `/posts/new` publishes posts with device-uploaded images (`/api/v1/media`) or valid `http(s)` media URLs, caption, and an optional recipe selected from created or saved library recipes.<br>- Publishing redirects to `/` on the **Global Community Feed** showing the new `FeedCard` and linked recipe badge. |
+| **US3.2** | **Edit & Delete Community Posts:** As a user, I want to edit or delete my own community posts so that I can fix mistakes or remove posts. | - Backend enforces author-only edits and deletions (`PUT` / `DELETE /api/v1/posts/{id}`, returning `403` for non-authors).<br>- `PostActions` and `PostEditModal` components handle inline editing and delete confirmation in component tests *(see Section 2 for live feed UI wiring omission)*. |
+| **US3.3** | **Likes & Comments on Posts and Recipes:** As a user, I want to like and comment on community posts and comment on recipes so that I can engage with other creators. | - Post cards toggle likes (`POST /api/v1/posts/{id}/like`) and open `CommentDrawer` for creating/deleting comments.<br>- `/recipes/{id}` displays **Comments & Cooking Tips** where authenticated users can post and delete their own comments. |
+| **US3.4** | **Bookmark Saved Posts & Recipes:** As a user, I want to bookmark posts and recipes into my Saved Posts tab so that I can revisit them later. | - Clicking **`Bookmark post`** on feed cards or **`Bookmark recipe`** on `/recipes/{id}` toggles bookmark persistence (`POST /api/v1/posts/{id}/bookmark`, `/api/v1/recipes/{id}/bookmark`).<br>- Saved items appear in **Profile → Saved Posts**, with recipe bookmarks linking via **`View Recipe →`**. |
+| **US3.5** | **Follow Users & Tabbed Home Feed:** As a user, I want to follow cooks so their posts appear in my Following Feed alongside the Global Community Feed. | - **`Follow`** / **`Following`** toggles persist follow relationships (`POST /api/v1/users/{id}/follow`) and update follower counts.<br>- Home (`/`) separates **Following Feed** (authenticated) and **Global Community Feed** (public). |
+| **US4.1** | **Chef Search, Suggested Cooks & Public Profiles:** As a user, I want to search for chefs, browse suggested cooks, and open their public profiles so that I can grow my network. | - Navbar search (`UserSearchInput`) and `/friends` (`FindFriends`) search users excluding self and sync follow status.<br>- `SuggestedCooksCarousel` surfaces recommendations; `/users/{username}` displays public bio, stats, and published recipes. |
+| **US4.2** | **Aggregated Grocery Checklist:** As a user, I want to generate an aisle-sorted grocery checklist from selected recipes so that I know what to buy. | - Clicking **`+ Add to Grocery List`** aggregates matching ingredients across compatible units, sorts by supermarket department (`Produce` → `Other`), and supports checking off, editing, and adding custom items on `/grocery`. |
+| **US4.3** | **Trending, Curated Collections & Personalized Discovery:** As a user, I want to view trending recipes, quick collections, and personalized picks so that I can discover meals. | - Home displays **Trending Recipes This Week** (ranked with time-decayed engagement scores), **Explore Curated Collections**, and **Recommended for You** (matched against profile preferences or top-rated cold-start fallback). |
+
+---
+
+## 2. Known Problems
+
+### A. Test Report Findings & Verification Caveats
+*(Reference: [Test_Plan_and_Report.md](../test_plan_and_report/Test_Plan_and_Report.md))*
+
+1. **Manual Walkthrough Sign-Off Pending:** Automated unit and component tests pass (`324` backend pytest + `213` frontend Vitest across 33 files = `537 / 537`), and `npm run build` succeeds, but the 12 manual browser System Test Scenarios in [Test_Plan_and_Report.md](../test_plan_and_report/Test_Plan_and_Report.md) still require final live **`Pass` / `Fail`** sign-off against running servers.
+2. **Playwright E2E Local Browser Prerequisite & Fixed Race Condition:**
+   - Running `npm run test:e2e` locally requires first installing Chromium (`npx playwright install`), because the headless browser binary is not bundled in `node_modules`.
+   - Prior to commit `27d6e27`, `frontend/e2e/post-recipe-attachment.spec.ts` had a flaky race condition where `getByText(...)` matched the controlled `<textarea>` on `/posts/new` before `POST /api/v1/posts` completed, causing `post.recipe` to be `undefined` (`PR #120` fixed this by awaiting `toHaveURL(/\/$/)` first).
+3. **Non-Fatal Backend Test Warnings:** Running `pytest` emits 2 warnings: a `StarletteDeprecationWarning` for `httpx` inside `fastapi/testclient.py`, and a SQLAlchemy `SAWarning` identity-key conflict inside `backend/tests/test_follows.py::test_cannot_follow_same_user_twice`.
+
+### B. Omissions (Missing Functionality & Unhandled Edge Cases)
+1. **Post Edit & Delete Actions Not Wired into Active Feed UI (`US3.2`):** Although `PUT /api/v1/posts/{post_id}`, `DELETE /api/v1/posts/{post_id}`, `PostActions.tsx`, and `PostEditModal.tsx` exist and pass isolated unit tests, neither `FeedCard.tsx` nor `Profile.tsx` renders `PostActions` / `PostEditModal`. Users cannot currently edit or delete community posts from the live UI (which also leaves the Edit/Delete steps of Scenario 8 in `Test_Plan_and_Report.md` unexercisable in the browser).
+2. **Direct Video Upload & Cloudinary Integration Deferred (`SPK-1.1`):** As documented in [Architecture_Design.md](../Architecture_Design/Architecture_Design.md), **Cloudinary** integration was not completed. `backend/app/api/media.py` handles image uploads (JPEG, PNG, WebP, GIF up to **2 MB**), while direct video file uploads return `415 Unsupported file type` and require an external `http(s)` video URL.
+3. **Live Cloud Deployment Not Completed (`INF-4.1`):** While `docker-compose.staging.yml` and PostgreSQL pool/SSL configuration (`backend/app/core/config.py`, `backend/app/core/database.py`) exist, Simmer has not been deployed to a live cloud staging/production URL and runs locally using SQLite (`simmer.db`), Vite (`:5173`), and Uvicorn (`:8000`).
+4. **Home Feed Pagination Missing & Self-Posts Excluded in Following:** `Home.tsx` requests `api.getFeed(feedMode)` with default `offset=0, limit=20` and provides no "Load more" or page navigation UI once total posts exceed 20. Additionally, `backend/app/api/feed.py` (`mode=following`) queries `UserFollow.following_id`, so a user's own newly published posts do not appear under **Following Feed** (handled only by redirecting post creation to **Global Community Feed**).
+5. **No Admin Moderation Controls for Community Posts/Comments:** `Admin.tsx` manages users, KPI counts, and role/status audit logs (`admin_audit`), whereas post and comment endpoints (`backend/app/api/posts.py`) enforce strict author-only ownership with no admin takedown capability.
+6. **Architecture Documentation Drift:** [Architecture_Design.md](../Architecture_Design/Architecture_Design.md) (§3 & §4) still cites 12 Alembic migrations (`0012_recipe_comments`) and omits newer additions (`media.py`, `0013_create_media_assets_table.py`, and `0014_saved_recipes.py`).
+
+### C. Design Shortcuts & Hardcoded Data
+1. **Database BLOB Media Storage:** `backend/app/api/media.py` stores uploaded images as `LargeBinary` rows in the `media_assets` SQL table rather than object storage/CDN, which simplifies local setup at the expense of database growth under production traffic.
+2. **Hardcoded Taxonomy & Preset Constants:** `CUISINES`, `CULINARY_PREFS`, `MEAL_TYPES`, and `DIFFICULTIES` in `frontend/src/services/api.ts`, as well as `QUICK_FILTER_PRESETS` in `frontend/src/components/QuickFilterPresets.tsx`, are hardcoded frontend arrays instead of dynamically managed backend metadata.
+3. **Rule-Based Grocery Normalization (`backend/app/services/grocery.py`):** Ingredient stemming and aisle classification rely on hardcoded keyword dictionaries (`PREP_WORDS`, `IRREGULAR_PLURALS`, `DEPARTMENT_ORDER`) and unit multipliers (`TSP_PER_*`, `OZ_PER_*`); incompatible unit dimensions (e.g., weight `g` vs. volume `cup`, or `count` vs. `oz`) cannot be merged and remain separate checklist items.
+4. **Deterministic Discovery Formulas (`backend/app/services/trending.py`, `recommendations.py`):** Trending scores use hardcoded static weights (`LIKE_WEIGHT = 2`, `COMMENT_WEIGHT = 3`, `COMPLETION_WEIGHT = 5`, gravity exponent `1.5`, `MAX_PAGE_SIZE = 20`), and recommendations use SQL tag/cuisine/meal-type match counts with average-rating fallback rather than collaborative filtering or ML personalization.
+
+---
+
+## 3. Product Backlog
+
+High-priority bug fixes, technical debt, and follow-on user stories recommended for the next release cycle (incorporating uncompleted Release 1.0 polish and deferred items from [Release_Plan_v1.1.md](../release_plans/Release_Plan_v1.1.md)):
+
+| Priority | ID | Type | User Story / Engineering Task |
+| :---: | :---: | :---: | :--- |
+| **{P0}** | **BUG-01** | Bug / Omission | Wire `PostActions` and `PostEditModal` into `FeedCard.tsx` (and user profile post lists) so post authors can edit captions/recipes/media and delete posts from the live UI (`US3.2`), and add an E2E test covering Scenario 8. |
+| **{P0}** | **INF-4.1** | Infrastructure | Deploy Simmer to cloud staging/production using `docker-compose.staging.yml`, PostgreSQL (`db_ssl_mode=require`), production `SECRET_KEY`, and environment-configured `CORS_ORIGINS`. |
+| **{P0}** | **INF-MEDIA** | Enhancement | Integrate **Cloudinary** (or S3-compatible object storage) for recipe, avatar, and post photo/video uploads, replacing `media_assets` DB BLOB storage and enabling video uploads. |
+| **{P1}** | **BUG-02** | Enhancement | Add pagination / "Load more" controls to **Following** and **Global Community** feeds in `Home.tsx` (`limit`/`offset`), and optionally include the signed-in user's own posts in their Following Feed. |
+| **{P1}** | **BUG-03** | Tech Debt | Fix the `SAWarning` identity-key conflict in `backend/tests/test_follows.py::test_cannot_follow_same_user_twice`, update `TestClient` usage if needed, and sync [Architecture_Design.md](../Architecture_Design/Architecture_Design.md) through migration `0014_saved_recipes`. |
+| **{P1}** | **PB-MOD** | Feature | Add admin content moderation controls on `/admin` (view flagged/reported posts and comments, remove violating content with `admin_audit` entries). |
+| **{P2}** | **PB-04** | Feature | **Direct Messaging:** As a user, I want to send direct messages and privately share recipes with friends. |
+| **{P2}** | **PB-05** | Feature | **Notifications:** As a user, I want to receive in-app/push notifications when users like, comment on, or follow my content. |
+| **{P2}** | **PB-GROC** | Enhancement | Improve grocery unit conversion (density table for common baking ingredients between weight and volume) and expose persisted recipe/grocery management across multiple named shopping lists. |
+| **{P2}** | **PB-02** | Feature | **Cooking Multi-Timer:** As a user, I want an integrated multi-timer tool on recipe detail pages so that I can track multiple cooking stages simultaneously. |
+| **{P2}** | **PB-01** | Feature | **AI Ingredient Parsing:** As a user, I want to parse and generate structured ingredient lists from uploaded recipe photos or URLs automatically. |
+| **{P3}** | **PB-16** | Feature | **ML Recommendation Engine:** Upgrade deterministic preference matching in `recommendations.py` to collaborative filtering / interaction-based ranking with timeline/trending caching. |
+| **{P3}** | **PB-14 / PB-15** | Feature | **Culinary Streaks & Badges:** Track weekly cooking streaks from `completed_recipes` and award milestone badges on user profiles. |
