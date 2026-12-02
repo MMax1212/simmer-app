@@ -4,8 +4,8 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from sqlalchemy import func, select, distinct, or_
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import CurrentUser, DbSession
-from app.models import CompletedRecipe, Ingredient, Recipe, RecipeComment, RecipeStep, RecipeTool, Tag, User
+from app.api.deps import CurrentUser, DbSession, OptionalUser
+from app.models import CompletedRecipe, Ingredient, Recipe, RecipeComment, RecipeStep, RecipeTool, SavedRecipe, Tag, User
 from app.schemas.recipe import (
     CompletedRecipeOut,
     LogCookedRequest,
@@ -318,3 +318,39 @@ def delete_recipe_comment(
     db.delete(comment)
     db.commit()
     return Response(status_code=204)
+
+
+@router.get("/{recipe_id}/bookmark")
+def get_recipe_bookmark_status(recipe_id: int, user: OptionalUser, db: DbSession):
+    """Return whether the current authenticated user has bookmarked this recipe."""
+    _get_recipe(db, recipe_id)
+    if user is None:
+        return {"bookmark": False, "bookmarked": False}
+    existing = db.scalar(
+        select(SavedRecipe).where(
+            SavedRecipe.user_id == user.id,
+            SavedRecipe.recipe_id == recipe_id,
+        )
+    )
+    is_saved = existing is not None
+    return {"bookmark": is_saved, "bookmarked": is_saved}
+
+
+@router.post("/{recipe_id}/bookmark")
+def toggle_recipe_bookmark(recipe_id: int, user: CurrentUser, db: DbSession):
+    """Toggle bookmark / saved status for a recipe."""
+    _get_recipe(db, recipe_id)
+    existing = db.scalar(
+        select(SavedRecipe).where(
+            SavedRecipe.user_id == user.id,
+            SavedRecipe.recipe_id == recipe_id,
+        )
+    )
+    if existing:
+        db.delete(existing)
+        db.commit()
+        return {"bookmark": False, "bookmarked": False}
+    saved = SavedRecipe(user_id=user.id, recipe_id=recipe_id)
+    db.add(saved)
+    db.commit()
+    return {"bookmark": True, "bookmarked": True}

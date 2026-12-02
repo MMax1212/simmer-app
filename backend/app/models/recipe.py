@@ -62,6 +62,9 @@ class Recipe(Base):
     comments: Mapped[list["RecipeComment"]] = relationship(  # noqa: F821
         back_populates="recipe", cascade="all, delete-orphan", order_by="RecipeComment.created_at"
     )
+    saved_by: Mapped[list["SavedRecipe"]] = relationship(  # noqa: F821
+        back_populates="recipe", cascade="all, delete-orphan"
+    )
 
 
     @property

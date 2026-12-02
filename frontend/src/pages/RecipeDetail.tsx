@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AddToGroceryModal } from "../components/AddToGroceryModal";
+import { BookmarkButton } from "../components/BookmarkButton";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { FollowButton } from "../components/FollowButton";
 import { RecipeBadges } from "../components/RecipeBadges";
 import { useAuth } from "../context/auth";
-import { api, errorText, type Recipe, type RecipeComment } from "../services/api";
+import { api, errorText, getRecipeBookmarkStatus, type Recipe, type RecipeComment } from "../services/api";
 
 // --- US1.5: Personal Recipe Tab (Recipe Detail Display & Author Actions) ---
 export function RecipeDetail() {
@@ -19,6 +20,7 @@ export function RecipeDetail() {
 
   // --- US4.2 Task 4.2.4: Grocery List Modal State ---
   const [showGroceryModal, setShowGroceryModal] = useState(false);
+  const [isBookmarked, setIsBookmarked] = useState(false);
 
   // --- US2.3 Task 2.3.3: "I Cooked This!" Modal State ---
   const [showLogModal, setShowLogModal] = useState(false);
@@ -49,8 +51,15 @@ export function RecipeDetail() {
     api.getRecipeComments(Number(id))
       .then((items) => { if (active && Array.isArray(items)) setComments(items); })
       .catch(() => {});
+    if (user) {
+      getRecipeBookmarkStatus(Number(id))
+        .then((res) => { if (active) setIsBookmarked(Boolean(res?.bookmarked ?? res?.bookmark)); })
+        .catch(() => {});
+    } else {
+      setIsBookmarked(false);
+    }
     return () => { active = false; };
-  }, [id]);
+  }, [id, user]);
 
   if (error) return <ErrorMessage error={error} />;
   if (!recipe) return <p className="muted">Loading…</p>;
@@ -185,16 +194,23 @@ export function RecipeDetail() {
           + Add to Grocery List
         </button>
         {user && (
-          <button
-            type="button"
-            className="button secondary"
-            onClick={() => {
-              setShowLogModal(true);
-              setLogError(null);
-            }}
-          >
-            I Cooked This
-          </button>
+          <>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                setShowLogModal(true);
+                setLogError(null);
+              }}
+            >
+              I Cooked This
+            </button>
+            <BookmarkButton
+              recipeId={recipe.id}
+              initialBookmarked={isBookmarked}
+              onToggle={(_, saved) => setIsBookmarked(saved)}
+            />
+          </>
         )}
         {canEdit && (
           <>
