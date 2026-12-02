@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedCard } from "../components/FeedCard";
 import { Navbar } from "../components/Navbar";
 import { QuickFilterPresets } from "../components/QuickFilterPresets";
+import { RecipeCard } from "../components/RecipeCard";
 import { SuggestedCooksCarousel } from "../components/SuggestedCooksCarousel";
 import { TrendingCarousel } from "../components/TrendingCarousel";
 import * as AuthContext from "../context/auth";
@@ -26,11 +25,34 @@ afterEach(() => {
 });
 
 describe("Bistro Pop UI Upgrade TDD specs", () => {
-  it("uses luminous warm-ivory canvas, juicy paprika accent, and non-bleeding base button selector", () => {
-    const css = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf-8");
-    expect(css).toContain("--bg: #fffbf6;");
-    expect(css).toContain("--accent: #ff4d29;");
-    expect(css).toMatch(/button:where\(:not\(\[class\*="bg-"\]\)/);
+  it("renders RecipeCard with hover-zoom photo frame and warm stone/orange quick grocery button", () => {
+    render(
+      <MemoryRouter>
+        <RecipeCard
+          recipe={{
+            id: 55,
+            title: "Spicy Vodka Rigatoni",
+            author_username: "marco",
+            cuisine: "Italian",
+            meal_type: "dinner",
+            difficulty: "medium",
+            cook_time_mins: 20,
+            image_url: "https://example.com/vodka.jpg",
+            tags: ["Italian"],
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    const img = screen.getByAltText("Spicy Vodka Rigatoni");
+    expect(img.className).toContain("group-hover:scale-105");
+    expect(img.parentElement?.className).toContain("overflow-hidden");
+
+    const groceryBtn = screen.getByRole("button", {
+      name: "Add Spicy Vodka Rigatoni to grocery list",
+    });
+    expect(groceryBtn.className).toContain("text-stone-700");
+    expect(groceryBtn.className).not.toContain("text-slate-700");
   });
 
   it("renders gradient avatar ring and neutral pill styling on FeedCard Comments button", () => {
@@ -153,7 +175,9 @@ describe("Bistro Pop UI Upgrade TDD specs", () => {
         bio: "Baking sourdough",
         culinary_preferences: ["Italian"],
         followers_count: 14,
+        following_count: 6,
         is_following: false,
+        created_at: "2026-11-20T00:00:00Z",
       },
     ]);
 

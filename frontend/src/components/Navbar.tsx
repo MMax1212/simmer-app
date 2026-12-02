@@ -11,7 +11,9 @@ export function Navbar() {
     <header className="navbar">
       <div className="flex items-center gap-4">
         <Link to="/" className="brand">
-          <Flame className="w-5 h-5 text-orange-600" aria-hidden="true" />
+          <span className="brand-flame-badge" aria-hidden="true">
+            <Flame className="w-4 h-4" />
+          </span>
           <span>Simmer</span>
         </Link>
         <UserSearchInput currentUserId={user?.id} className="w-48 sm:w-64" />

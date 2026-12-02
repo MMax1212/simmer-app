@@ -22,20 +22,17 @@ export function RecipeCard({ recipe, className }: RecipeCardProps) {
           className="recipe-card block"
         >
           {recipe.image_url ? (
-            <img
-              src={recipe.image_url}
-              alt={recipe.title}
-              style={{
-                width: "100%",
-                height: "150px",
-                objectFit: "cover",
-                borderRadius: "10px",
-              }}
-            />
+            <div className="overflow-hidden rounded-[10px] w-full h-[150px]">
+              <img
+                src={recipe.image_url}
+                alt={recipe.title}
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            </div>
           ) : (
             <div
-              className="w-full h-[150px] rounded-[10px] flex flex-col items-center justify-center gap-1 text-orange-800/75"
-              style={{ background: "linear-gradient(135deg, #f7ede0 0%, #fde8d7 100%)" }}
+              className="w-full h-[150px] rounded-[10px] flex flex-col items-center justify-center gap-1 text-orange-700/80"
+              style={{ background: "linear-gradient(135deg, #fff0e5 0%, #ffe0cc 55%, #ffd2b8 100%)" }}
             >
               <Utensils className="w-6 h-6" aria-hidden="true" />
             </div>
@@ -68,7 +65,7 @@ export function RecipeCard({ recipe, className }: RecipeCardProps) {
             e.stopPropagation();
             setShowGroceryModal(true);
           }}
-          className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 hover:bg-white text-slate-700 hover:text-amber-600 shadow-sm border border-slate-200 transition-colors"
+          className="absolute top-2 right-2 p-1.5 rounded-full bg-white/95 hover:bg-orange-50 text-stone-700 hover:text-orange-600 shadow-sm border border-stone-200 transition-colors"
           title="Add to Grocery List"
         >
           <ShoppingCart className="w-4 h-4" />

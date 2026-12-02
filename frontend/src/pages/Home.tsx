@@ -83,6 +83,7 @@ export function Home() {
       <section className="hero hero-editorial">
         {notice && <p role={destination?.noticeType === "success" ? "status" : "alert"}
           className={destination?.noticeType === "success" ? "success" : "error"}>{notice}</p>}
+        <span className="hero-eyebrow">Simmer Social Kitchen</span>
         <h1>{user ? `Welcome back, ${user.username}` : "Cook, share, and simmer together."}</h1>
         <p className="muted">Discover delicious recipes or share your culinary creations.</p>
         <div className="row">
@@ -111,16 +112,16 @@ export function Home() {
         <div
           role="tablist"
           aria-label="Home Feed"
-          className="flex gap-6 border-b border-stone-200 mb-6"
+          className="inline-flex items-center gap-1.5 p-1.5 bg-stone-100/90 border border-[#efe2d4] rounded-full mb-6"
         >
           <button
             type="button"
             role="tab"
             aria-selected={feedMode === "following"}
-            className={`link-button pb-2.5 font-semibold text-base transition-colors ${
+            className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${
               feedMode === "following"
-                ? "border-b-2 border-orange-600 text-orange-700 font-bold"
-                : "text-stone-500 hover:text-stone-900"
+                ? "bg-gradient-to-r from-[#ff4d29] to-[#ff8a1f] text-white shadow-sm"
+                : "bg-transparent text-stone-600 hover:text-stone-900 hover:bg-white/70"
             }`}
             onClick={() => setFeedMode("following")}
           >
@@ -130,10 +131,10 @@ export function Home() {
             type="button"
             role="tab"
             aria-selected={feedMode === "global"}
-            className={`link-button pb-2.5 font-semibold text-base transition-colors ${
+            className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${
               feedMode === "global"
-                ? "border-b-2 border-orange-600 text-orange-700 font-bold"
-                : "text-stone-500 hover:text-stone-900"
+                ? "bg-gradient-to-r from-[#ff4d29] to-[#ff8a1f] text-white shadow-sm"
+                : "bg-transparent text-stone-600 hover:text-stone-900 hover:bg-white/70"
             }`}
             onClick={() => setFeedMode("global")}
           >

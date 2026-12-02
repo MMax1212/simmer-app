@@ -94,9 +94,9 @@ export function TrendingCarousel() {
           )}
           {/* Preserve server ranking, including its cold-start fallback ordering. */}
           <ul ref={list} className="trending-list" aria-label="Trending recipes" tabIndex={0}>
-            {recipes.map((recipe) => (
+            {recipes.map((recipe, index) => (
               <li key={recipe.id} className="trending-item">
-                <DiscoveryRecipeCard recipe={recipe} />
+                <DiscoveryRecipeCard recipe={recipe} rank={index + 1} />
               </li>
             ))}
           </ul>

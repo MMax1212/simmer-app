@@ -3,17 +3,25 @@ import { Clock, Flame, Heart, Utensils } from "lucide-react";
 import type { TrendingRecipe } from "../services/api";
 
 /** Shared public fields keep trending and personalized cards consistent. */
-export function DiscoveryRecipeCard({ recipe }: { recipe: TrendingRecipe }) {
+export function DiscoveryRecipeCard({ recipe, rank }: { recipe: TrendingRecipe; rank?: number }) {
   const navigate = useNavigate();
 
   return (
-    <Link to={`/recipes/${recipe.id}`} className="recipe-card trending-card">
+    <Link to={`/recipes/${recipe.id}`} className="recipe-card trending-card group">
+      {rank !== undefined && <span className="trending-rank-badge">#{rank}</span>}
       {recipe.image_url ? (
-        <img src={recipe.image_url} alt="" loading="lazy"
-          onError={(event) => {
-            // Hide unavailable photos without hiding the recipe's readable title.
-            event.currentTarget.hidden = true;
-          }} />
+        <div className="overflow-hidden rounded-xl">
+          <img
+            src={recipe.image_url}
+            alt=""
+            loading="lazy"
+            className="transition-transform duration-300 group-hover:scale-105"
+            onError={(event) => {
+              // Hide unavailable photos without hiding the recipe's readable title.
+              event.currentTarget.hidden = true;
+            }}
+          />
+        </div>
       ) : (
         <span className="trending-placeholder">
           <Utensils className="w-5 h-5 text-orange-600/80" aria-hidden="true" />

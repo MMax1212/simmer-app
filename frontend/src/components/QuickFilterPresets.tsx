@@ -7,6 +7,7 @@ export interface QuickFilterPreset {
   title: string;
   description: string;
   icon: ElementType;
+  iconBgClass: string;
   filters: Partial<SearchFilters>;
 }
 
@@ -16,6 +17,7 @@ export const QUICK_FILTER_PRESETS: QuickFilterPreset[] = [
     title: "Under 30 Mins",
     description: "Fast meals ready in half an hour",
     icon: Clock,
+    iconBgClass: "bg-orange-500 text-white",
     filters: { max_time: 30 },
   },
   {
@@ -23,6 +25,7 @@ export const QUICK_FILTER_PRESETS: QuickFilterPreset[] = [
     title: "Plant-Based",
     description: "Delicious vegetarian & vegan dishes",
     icon: Sparkles,
+    iconBgClass: "bg-emerald-600 text-white",
     filters: { dietary: "vegan,vegetarian" },
   },
   {
@@ -30,6 +33,7 @@ export const QUICK_FILTER_PRESETS: QuickFilterPreset[] = [
     title: "Date Night Dinner",
     description: "Special meals made to impress",
     icon: Heart,
+    iconBgClass: "bg-rose-500 text-white",
     filters: { occasion: "date-night" },
   },
   {
@@ -37,6 +41,7 @@ export const QUICK_FILTER_PRESETS: QuickFilterPreset[] = [
     title: "Meal Prep",
     description: "Cook once, eat all week",
     icon: Calendar,
+    iconBgClass: "bg-indigo-600 text-white",
     filters: { occasion: "meal-prep" },
   },
   {
@@ -44,6 +49,7 @@ export const QUICK_FILTER_PRESETS: QuickFilterPreset[] = [
     title: "Comfort Food",
     description: "Warm, hearty, and satisfying",
     icon: Flame,
+    iconBgClass: "bg-amber-500 text-white",
     filters: { occasion: "comfort-food" },
   },
   {
@@ -51,6 +57,7 @@ export const QUICK_FILTER_PRESETS: QuickFilterPreset[] = [
     title: "Low-Carb & Keto",
     description: "High protein, low carbohydrate",
     icon: Utensils,
+    iconBgClass: "bg-teal-600 text-white",
     filters: { dietary: "keto,low-carb" },
   },
 ];
@@ -103,7 +110,7 @@ export function QuickFilterPresets({
               aria-pressed={isActive}
               onClick={() => onSelectPreset(isActive ? null : preset)}
             >
-              <div className="quick-preset-icon-wrap" aria-hidden="true">
+              <div className={`quick-preset-icon-wrap ${preset.iconBgClass}`} aria-hidden="true">
                 <Icon size={20} />
               </div>
               <div className="quick-preset-content">
