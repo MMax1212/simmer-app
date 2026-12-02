@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ErrorMessage } from "../components/ErrorMessage";
-import { api, errorText, STANDARD_UNITS, CUISINES, MEAL_TYPES, type Ingredient, type RecipeInput } from "../services/api";
+import { ImageUploadField } from "../components/ImageUploadField";
+import { api, errorText, isValidMediaLocation, STANDARD_UNITS, CUISINES, MEAL_TYPES, type Ingredient, type RecipeInput } from "../services/api";
 
 const emptyRecipe = (): RecipeInput => ({
   title: "", description: "", cuisine: "", meal_type: "", difficulty: "medium", image_url: "",
@@ -101,6 +102,10 @@ export function RecipeForm() {
     if (recipe.title.trim().length < 3 || recipe.ingredients.some((i) => !i.name.trim() || !STANDARD_UNITS.includes(i.unit as typeof STANDARD_UNITS[number]) || (!Number.isFinite(i.amount) || !(Number(i.amount) > 0))) ||
         recipe.steps.some((step) => step.instruction.trim().length < 3)) {
       setError("Enter a title, complete ingredients with positive amounts, and instructions of at least 3 characters.");
+      return;
+    }
+    if (recipe.image_url?.trim() && !isValidMediaLocation(recipe.image_url)) {
+      setError("Enter a valid http or https recipe image URL, or upload a photo from your device.");
       return;
     }
     const tools = collectTools();
@@ -239,7 +244,15 @@ export function RecipeForm() {
           </div>
         )}
       </fieldset>
-      <label>Recipe image URL<input type="url" value={recipe.image_url ?? ""} onChange={(e) => set("image_url", e.target.value)} maxLength={255} pattern="https?://.*" /></label>
+      <ImageUploadField
+        label="Recipe image URL"
+        value={recipe.image_url ?? ""}
+        onChange={(value) => set("image_url", value)}
+        maxLength={255}
+        disabled={busy}
+        placeholder="https://…"
+        helpText="Upload a dish photo from your device/camera roll or paste an image link."
+      />
       <div className="grid-3">
         <label>Prep (min)<input type="number" min={0} max={10000} value={recipe.prep_time_mins} onChange={(e) => set("prep_time_mins", Number(e.target.value))} required /></label>
         <label>Cook (min)<input type="number" min={0} max={10000} value={recipe.cook_time_mins} onChange={(e) => set("cook_time_mins", Number(e.target.value))} required /></label>
@@ -269,7 +282,11 @@ export function RecipeForm() {
             // Let input-method composition finish before interpreting Enter as Add.
             if (e.nativeEvent.isComposing) return;
             e.preventDefault();
-            const tools = collectTools();
+            if (recipe.image_url?.trim() && !isValidMediaLocation(recipe.image_url)) {
+      setError("Enter a valid http or https recipe image URL, or upload a photo from your device.");
+      return;
+    }
+    const tools = collectTools();
             if (tools) {
               set("tools", tools);
               setToolInput("");

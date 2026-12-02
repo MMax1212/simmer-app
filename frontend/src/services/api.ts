@@ -260,6 +260,36 @@ export interface CommunityPost extends PostEditInput {
   updated_at: string;
 }
 
+export interface MediaUploadResponse {
+  id: string;
+  url: string;
+  content_type: string;
+  size_bytes: number;
+  created_at: string;
+}
+
+const UPLOADED_MEDIA_PATH_RE = /^\/api\/v1\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Accepts either an http(s) URL or a verified internal /api/v1/media/{uuid} path. */
+export function isValidMediaLocation(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  if (UPLOADED_MEDIA_PATH_RE.test(trimmed)) return true;
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/** Resolves relative /api/v1/media/* paths against VITE_API_URL when deployed across domains. */
+export function resolveMediaUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  if (API_URL && url.startsWith("/api/")) return API_URL + url;
+  return url;
+}
+
 // --- US3.5: Follow Users & Following Feed (Follow Toggle & Feed Contract) ---
 export interface FollowToggleResponse {
   following: boolean;
@@ -342,7 +372,10 @@ export async function getSavedPosts(): Promise<any[]> {
 // --- US1.1: HTTP Request Interceptor with Bearer Token & Session Handling ---
 async function request<T>(path: string, options: RequestInit = {}, authenticated = true): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body) headers.set("Content-Type", "application/json");
+  // Let the browser automatically set multipart/form-data boundaries for FormData file uploads.
+  if (options.body && !(options.body instanceof FormData)) {
+    headers.set("Content-Type", "application/json");
+  }
   const token = authenticated ? tokenStore.get() : null;
   if (token) headers.set("Authorization", "Bearer " + token);
   const res = await fetch(API_URL + path, { ...options, headers });
@@ -422,6 +455,13 @@ export const api = {
   // Creation uses the same editable fields as updates; the server owns authorship.
   createPost: (body: PostEditInput) =>
     request<CommunityPost>("/api/v1/posts", { method: "POST", body: json(body) }),
+
+  // Upload a compressed photo from device/camera roll into persistent DB storage.
+  uploadMedia: (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return request<MediaUploadResponse>("/api/v1/media", { method: "POST", body: formData });
+  },
 
   // US3.2.3: Authentication, session expiry and validation errors use the shared client.
   updatePost: (postId: number, body: PostEditInput) =>
