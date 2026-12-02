@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CheckCircle2, ChefHat, Clock, Flame, ShoppingCart, Star, Users, Wrench } from "lucide-react";
 import { AddToGroceryModal } from "../components/AddToGroceryModal";
+import { BookmarkButton } from "../components/BookmarkButton";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { FollowButton } from "../components/FollowButton";
 import { RecipeBadges } from "../components/RecipeBadges";
 import { useAuth } from "../context/auth";
-import { api, errorText, resolveMediaUrl, type Recipe, type RecipeComment } from "../services/api";
+import { api, errorText, getRecipeBookmarkStatus, resolveMediaUrl, type Recipe, type RecipeComment } from "../services/api";
 
 // --- US1.5: Personal Recipe Tab (Recipe Detail Display & Author Actions) ---
 export function RecipeDetail() {
@@ -20,6 +21,7 @@ export function RecipeDetail() {
 
   // --- US4.2 Task 4.2.4: Grocery List Modal State ---
   const [showGroceryModal, setShowGroceryModal] = useState(false);
+  const [isBookmarked, setIsBookmarked] = useState(false);
 
   // --- US2.3 Task 2.3.3: "I Cooked This!" Modal State ---
   const [showLogModal, setShowLogModal] = useState(false);
@@ -50,8 +52,15 @@ export function RecipeDetail() {
     api.getRecipeComments(Number(id))
       .then((items) => { if (active && Array.isArray(items)) setComments(items); })
       .catch(() => {});
+    if (user) {
+      getRecipeBookmarkStatus(Number(id))
+        .then((res) => { if (active) setIsBookmarked(Boolean(res?.bookmarked ?? res?.bookmark)); })
+        .catch(() => {});
+    } else {
+      setIsBookmarked(false);
+    }
     return () => { active = false; };
-  }, [id]);
+  }, [id, user]);
 
   if (error) return <ErrorMessage error={error} />;
   if (!recipe) return <p className="muted">Loading…</p>;
@@ -158,9 +167,18 @@ export function RecipeDetail() {
             </span>
           </div>
 
-          <h1 className="!mb-0 text-2xl md:text-3xl font-extrabold text-stone-900 tracking-tight">
-            {recipe.title}
-          </h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="!mb-0 text-2xl md:text-3xl font-extrabold text-stone-900 tracking-tight">
+              {recipe.title}
+            </h1>
+            {user && (
+              <BookmarkButton
+                recipeId={recipe.id}
+                initialBookmarked={isBookmarked}
+                onToggle={(_, saved) => setIsBookmarked(saved)}
+              />
+            )}
+          </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <p className="muted text-sm">
