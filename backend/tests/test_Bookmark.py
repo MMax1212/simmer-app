@@ -65,3 +65,41 @@ def test_deleted_post_handling(client, db_session):
     assert len(items) == 0
 
 
+def test_recipe_bookmark_toggle_and_saved_list(client, db_session):
+    """Authenticated user can bookmark a recipe directly and see it in saved-posts."""
+    from app.models import Recipe
+
+    headers = auth_headers(client, email="recipe_bm@example.com", username="recipe_bm")
+    user = db_session.query(User).filter_by(username="recipe_bm").one()
+
+    recipe = Recipe(title="Spicy Tofu Soup", author_id=user.id)
+    db_session.add(recipe)
+    db_session.commit()
+    db_session.refresh(recipe)
+
+    # Initially not bookmarked
+    status_res = client.get(f"/api/v1/recipes/{recipe.id}/bookmark", headers=headers)
+    assert status_res.status_code == 200
+    assert status_res.json()["bookmarked"] is False
+
+    # Bookmark recipe
+    toggle_on = client.post(f"/api/v1/recipes/{recipe.id}/bookmark", headers=headers)
+    assert toggle_on.status_code == 200
+    assert toggle_on.json()["bookmarked"] is True
+
+    # Appears in saved-posts with recipe_id and is_recipe_bookmark=True
+    saved_res = client.get("/api/v1/users/me/saved-posts", headers=headers)
+    assert saved_res.status_code == 200
+    items = saved_res.json()
+    assert len(items) == 1
+    assert items[0]["recipe_id"] == recipe.id
+    assert items[0]["caption"] == "Spicy Tofu Soup"
+    assert items[0]["is_recipe_bookmark"] is True
+
+    # Toggle off removes it
+    toggle_off = client.post(f"/api/v1/recipes/{recipe.id}/bookmark", headers=headers)
+    assert toggle_off.status_code == 200
+    assert toggle_off.json()["bookmarked"] is False
+    assert client.get("/api/v1/users/me/saved-posts", headers=headers).json() == []
+
+
