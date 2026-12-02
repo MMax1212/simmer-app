@@ -20,7 +20,7 @@ Serves US4.3 by exposing ranked recipe discovery through the public trending and
 - Empty/unusable preferences fall back to average cooking rating descending, then newest recipe and ascending ID. With no ratings use newest recipes. Genuine preference nonmatches remain empty.
 - Trending selects fallback only on global cold start, before pagination; an empty later page must not trigger fallback.
 - Public card serialization excludes credentials and private profile fields. Discovery routes precede the numeric recipe-ID route so existing recipe reads continue working.
-- Interfaces: discovery routes in backend/app/api/recipes.py, TrendingRecipeOut, the ranking and recommendation services, backend/tests/test_US4_3_1.py and backend/tests/test_US4_3_2.py. Contract references are Sprint 4 spec sections 3.1/4.3 and intent fallback scenarios.
+- Interfaces: get_trending_recipes, get_recommended_recipes and get_discovery_clock in backend/app/api/discovery.py; TrendingRecipeOut in backend/app/schemas/discovery.py; the ranking and recommendation services; backend/tests/test_US4_3_1.py and backend/tests/test_US4_3_2.py. Contract references are Sprint 4 spec sections 3.1/4.3 and intent fallback scenarios.
 
 ## Requirements
 
