@@ -1,7 +1,9 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from app.schemas.media import validate_media_location
 
 
 class RequestModel(BaseModel):
@@ -30,7 +32,7 @@ class ProfileUpdate(RequestModel):
     @field_validator("avatar_url")
     @classmethod
     def valid_avatar(cls, value: str | None) -> str | None:
-        return str(HttpUrl(value)) if value else None
+        return validate_media_location(value)
 
     @field_validator("culinary_preferences")
     @classmethod
