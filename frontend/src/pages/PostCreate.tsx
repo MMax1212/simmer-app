@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, errorText, isValidMediaLocation } from "../services/api";
+import { RecipeAttachmentPicker } from "../components/RecipeAttachmentPicker";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { ImageUploadField } from "../components/ImageUploadField";
 
@@ -13,6 +14,7 @@ export function PostCreate() {
   const [caption, setCaption] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
   const [mediaType, setMediaType] = useState<"image" | "video">("image");
+  const [recipeId, setRecipeId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
@@ -44,7 +46,7 @@ export function PostCreate() {
       // Author IDs never come from form input. Reuse central auth/session handling.
       await api.createPost({
         caption: caption.trim(), image_url: mediaUrl.trim(), media_type: mediaType,
-        recipe_id: null,
+        recipe_id: recipeId,
       });
     } catch (failure) {
       if (active.current) { setError(errorText(failure)); setBusy(false); }
@@ -87,6 +89,7 @@ export function PostCreate() {
           helpText="Upload a photo from your device/camera roll or paste a link to an existing photo or video."
           previewMediaType={mediaType}
         />
+        <RecipeAttachmentPicker value={recipeId} onChange={setRecipeId} disabled={busy} />
         <ErrorMessage error={error} />
         <div className="row">
           <button type="submit" disabled={busy}>Publish post</button>

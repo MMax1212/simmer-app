@@ -459,8 +459,9 @@ export const api = {
     request<User>("/api/v1/users/me", { method: "PUT", body: json(changes) }),
 
   // --- US1.5: Personal Recipe Tab & Recipe Detail Endpoints ---
-  myRecipes: (offset = 0, limit = 20) =>
-    request<Recipe[]>("/api/v1/recipes/my-recipes?offset=" + offset + "&limit=" + limit),
+  myRecipes: (offset = 0, limit = 20, includeSaved = false) =>
+    request<Recipe[]>("/api/v1/recipes/my-recipes?offset=" + offset + "&limit=" + limit
+      + (includeSaved ? "&include_saved=true" : "")),
   getRecipe: (id: number) => request<Recipe>("/api/v1/recipes/" + id),
 
   // --- US2.1 & US2.2: Search & Filter Recipes Endpoint ---
